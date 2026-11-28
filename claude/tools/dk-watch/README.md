@@ -1,6 +1,6 @@
 # dk-watch — see your agent team work, in the browser
 
-A local dashboard for dk-agents runs: one card per agent with its role icon and colour (lead, manager, implementer, tester, reviewer, auditor, explorer), live status (working / idle / done / needs you), the tool and file it is on, and counts; plus an activity feed. Dependency-free Node (≥ 20), binds to `127.0.0.1` only.
+A local dashboard for dk-agents runs, drawn as a 3D voxel agent office: one block-built room per agent on a shared floor, with a character in its role colour and accessory (lead crown, manager glasses, implementer headphones, tester goggles, reviewer monocle, auditor cap, explorer safari hat). Its pose and the block sign above its head show its live status (working / idle / done / needs you). A nameplate on each room, a detail strip for the selected agent (tool, file, counts) and an activity feed sit around it. Drag the floor or use the ‹ › buttons to turn the office. The server is dependency-free Node (≥ 20) and binds to `127.0.0.1` only. The page draws with a vendored three.js build (r128, MIT, `vendor/three.min.js`) that the server serves itself, so the page makes no external requests. Without WebGL the rooms show as a list of nameplates.
 
 ```
 Claude Code hook events ──► hooks/h8-watch.mjs ──POST /events──► server.mjs ──SSE──► http://127.0.0.1:4777
@@ -36,6 +36,8 @@ The card's role comes from the agent type name: contains `manager`, `implementer
 |---|---|
 | `server.mjs` | HTTP + SSE server, ring buffer of 5000 events, JSONL log |
 | `index.html` | the dashboard (no build step, no external requests) |
+| `vendor/three.min.js` | three.js r128 (MIT, from `npm pack three@0.128.0`, sha256 `9274bbce…1ce2`), served at `/vendor/three.min.js` |
+| `vendor/three.LICENSE` | its licence |
 | `../../hooks/h8-watch.mjs` | the hook that sends summaries |
 | `../../hooks/watch-settings-snippet.json` | settings to merge |
 | `../../hooks/__tests__/h8-watch.test.mjs` | tests: no content leaks, exits 0 with no server, disable flag |

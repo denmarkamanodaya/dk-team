@@ -42,6 +42,8 @@ function readBody(req) {
 }
 
 const page = () => readFileSync(join(HERE, 'index.html'));
+let threeJs = null;
+const three = () => (threeJs ??= readFileSync(join(HERE, 'vendor', 'three.min.js')));
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${HOST}`);
@@ -72,6 +74,11 @@ const server = createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/clear') {
     events.length = 0; record({ event: 'Cleared', agent: 'dk-watch' });
     res.writeHead(204).end();
+    return;
+  }
+  // The only static asset: the vendored three.js build the voxel office draws with (fixed path, no traversal).
+  if (req.method === 'GET' && url.pathname === '/vendor/three.min.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'max-age=86400' }).end(three());
     return;
   }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {

@@ -3,103 +3,143 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dk-watch · agent team</title>
+<title>dk-watch · agent office</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: dark; --bg:#0e0e10; --panel:#17171a; --raised:#212126; --line:#2a2a31; --text:#ededef; --muted:#9898a1;
-    --lead:#f5c451; --manager:#b18cff; --implementer:#3ddc97; --tester:#ffd166; --auditor:#ff6b6b; --reviewer:#5aa9ff; --explore:#2dd4bf; --other:#c0c0c8; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 Inter, system-ui, -apple-system, sans-serif; }
-  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  header h1 { font-size:15px; margin:0; font-weight:600; }
-  .dot { width:8px; height:8px; border-radius:50%; background:#555; display:inline-block; }
-  .dot.on { background:#3ddc97; box-shadow:0 0 8px #3ddc97; }
-  select, button { background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:6px; height:30px; padding:0 10px; font:inherit; cursor:pointer; }
+  /* Agent office, voxel edition: one 3D room per agent on a shared floor, built from blocks and rendered
+     at full resolution with antialiasing. A character's pose and the block sign above its head show its status.
+     Light theme only, system fonts only; three.js is vendored and served by server.mjs, so the page
+     makes no external requests. */
+  :root {
+    color-scheme: light;
+    --bg:#fff; --ink:#1d1b2f; --muted:#5d5a73; --line:#e3e1ee; --stage:#c9d1ff; --stage2:#e6eaff; --panel:#f6f6fb;
+    --ok:#2f9e63; --ok-ink:#1b7444; --alert:#e5484d; --alert-ink:#b4232a; --work:#2b5cb8;
+    --f-body: system-ui, -apple-system, 'Segoe UI', Inter, sans-serif;
+    --f-display: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, sans-serif;
+    --f-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.45 var(--f-body); overflow-x:clip; }
+  header { display:flex; align-items:center; gap:10px 12px; padding:12px 20px; border-bottom:2px solid var(--ink); flex-wrap:wrap; }
+  header h1 { font:800 20px/1 var(--f-display); margin:0; }
+  .muted { color:var(--muted); font-size:12px; }
+  .dot { width:9px; height:9px; background:#b5bccb; display:inline-block; }
+  .dot.on { background:var(--ok); box-shadow:0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+  select, button { background:#fff; color:var(--ink); border:2px solid var(--ink); height:32px; padding:0 10px; font:inherit; cursor:pointer; box-shadow:2px 2px 0 var(--ink); }
+  button:hover, select:hover { background:var(--stage2); }
+  button:active { transform:translate(2px,2px); box-shadow:none; }
+  :focus-visible { outline:3px solid var(--work); outline-offset:3px; }
   .spacer { flex:1; }
-  main { display:grid; grid-template-columns: 1fr 420px; gap:1px; background:var(--line); min-height: calc(100vh - 59px); }
-  section { background:var(--bg); padding:16px 20px; overflow:auto; }
-  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:0 0 12px; font-weight:600; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; position:relative; }
-  .card.working { border-color: color-mix(in srgb, var(--c) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent), 0 0 24px -8px var(--c); }
-  .head { display:flex; gap:10px; align-items:center; }
-  .avatar { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background: color-mix(in srgb, var(--c) 18%, transparent); color:var(--c); flex:none; }
-  .card.working .avatar { animation: pulse 1.4s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 15%, transparent); } }
-  .name { font-weight:600; }
-  .role { color:var(--muted); font-size:12px; }
-  .badge { margin-left:auto; font-size:11px; padding:2px 8px; border-radius:999px; background:var(--raised); color:var(--muted); white-space:nowrap; }
-  .badge.working { color:#0e0e10; background:var(--c); }
-  .badge.done { color:#3ddc97; }
-  .badge.error { color:#0e0e10; background:#ff6b6b; }
-  .badge.waiting { color:#0e0e10; background:#ededef; }
-  .badge.teamwork { color:#5aa9ff; }
-  .card.old { opacity:.55; }
-  .now { background:var(--raised); border-radius:8px; padding:8px 10px; min-height:36px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .now b { color:var(--c); font-weight:600; }
-  .stats { display:flex; gap:14px; color:var(--muted); font-size:12px; }
-  .stats span b { color:var(--text); font-weight:600; }
-  .feed { display:flex; flex-direction:column; gap:2px; font-size:12px; }
-  .row { display:grid; grid-template-columns: 56px 18px 1fr; gap:8px; align-items:start; padding:5px 6px; border-radius:6px; }
-  .row:hover { background:var(--panel); }
-  .t { color:var(--muted); font-variant-numeric: tabular-nums; }
-  .ic { color:var(--c); display:flex; padding-top:1px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; padding:16px 20px 32px; }
+  @media (min-width:1040px) { main { grid-template-columns:minmax(0,1fr) 380px; align-items:start; } }
+  .box { border:2px solid var(--ink); box-shadow:5px 5px 0 var(--ink); background:#fff; display:flex; flex-direction:column; }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 12px; border-bottom:2px solid var(--ink); }
+  h2 { font:800 16px/1 var(--f-display); margin:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 8px; border:2px solid currentColor; font-weight:600; font-size:12px; font-variant-numeric:tabular-nums; }
+  .chip i { width:7px; height:7px; background:currentColor; }
+  .chip.work { color:var(--work); } .chip.alert { color:var(--alert-ink); background:#fff0f0; } .chip.ok { color:var(--ok-ink); } .chip.idle { color:var(--muted); }
+  .vox { position:relative; height:clamp(420px, 42vw, 680px); background:linear-gradient(180deg, var(--stage), var(--stage2)); }
+  .vox canvas { position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:none; }
+  .vox canvas:active { cursor:grabbing; }
+  .tags { position:absolute; inset:0; pointer-events:none; }
+  .tag { position:absolute; transform:translate(-50%,0); pointer-events:auto; height:auto; padding:3px 7px; display:flex; gap:6px; align-items:center; font:600 11px/1.2 var(--f-body); white-space:nowrap; box-shadow:2px 2px 0 var(--ink); }
+  .tag em { font-style:normal; padding:1px 5px; background:#eef0f7; color:var(--muted); }
+  .tag.working em { background:var(--c); color:#fff; } .tag.approval em { background:var(--alert); color:#fff; }
+  .tag.done em { background:#e3f5ea; color:var(--ok-ink); } .tag.turn em { background:var(--ink); color:#fff; } .tag.team em { background:#e7efff; color:var(--work); }
+  .tag.approval { border-color:var(--alert); box-shadow:2px 2px 0 var(--alert); }
+  .tag.old { opacity:.55; }
+  .tag[aria-pressed="true"] { background:#ffe680; }
+  .tags.flat { position:static; display:flex; flex-wrap:wrap; gap:8px; padding:16px; pointer-events:auto; }
+  .tags.flat .tag { position:static; transform:none; }
+  .hint { position:absolute; left:12px; bottom:12px; font-size:12px; background:#ffffffcc; padding:3px 8px; }
+  .ctl { position:absolute; right:12px; bottom:12px; display:flex; gap:8px; }
+  .ctl button { width:40px; padding:0; font:800 18px var(--f-display); }
+  .empty { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px, 90%); background:#fff; border:2px solid var(--ink); box-shadow:4px 4px 0 var(--ink); padding:14px 16px; text-align:center; font-size:13px; }
+  .detail { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 14px; align-items:center; padding:12px 14px; border-top:2px solid var(--ink); }
+  .detail .who { font:700 15px/1.25 var(--f-display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .detail .sub { grid-column:1; font-size:12px; color:var(--muted); }
+  .detail .pill { grid-column:2; grid-row:1 / span 2; }
+  .detail .say { grid-column:1 / -1; font:500 12px/1.4 var(--f-mono); background:var(--panel); border-left:4px solid var(--c); padding:6px 9px; overflow-wrap:anywhere; }
+  .detail .say b { font-family:var(--f-body); } .detail .say .err { color:var(--alert-ink); }
+  .stats { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:2px 12px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .stats b { color:var(--ink); }
+  .pill { font:600 11px/1 var(--f-body); padding:6px 9px; background:#eef0f7; color:var(--muted); white-space:nowrap; }
+  .pill.working { background:color-mix(in srgb, var(--c) 22%, #fff); color:color-mix(in srgb, var(--c) 45%, var(--ink)); }
+  .pill.approval { background:var(--alert); color:#fff; } .pill.done { background:#e3f5ea; color:var(--ok-ink); }
+  .pill.turn { background:var(--ink); color:#fff; } .pill.team { background:#e7efff; color:var(--work); }
+  .cast { list-style:none; margin:0; padding:10px 14px; border-top:2px solid var(--ink); display:flex; flex-wrap:wrap; gap:6px 16px; color:var(--muted); font-size:12px; }
+  .cast li { display:flex; align-items:center; gap:6px; }
+  .cast i, .row i { width:10px; height:10px; background:var(--c); flex:none; }
+  .cast b { color:var(--ink); }
+  @media (min-width:1040px) { .activity { position:sticky; top:16px; max-height:calc(100vh - 32px); } }
+  .feed { list-style:none; margin:0; padding:6px; overflow:auto; max-height:420px; }
+  @media (min-width:1040px) { .feed { max-height:none; flex:1; min-height:0; } }
+  .row { display:grid; grid-template-columns:auto 10px minmax(0,1fr); gap:8px; align-items:center; padding:4px 6px; font-size:12px; }
+  .row:nth-child(odd) { background:var(--panel); }
+  .t { font:500 11px var(--f-mono); color:var(--muted); font-variant-numeric:tabular-nums; }
   .msg { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .msg .who { color:var(--c); font-weight:600; margin-right:6px; }
-  .msg .ev { color:var(--muted); margin-right:6px; }
-  .err { color:#ff6b6b; }
-  .empty { color:var(--muted); padding:24px; border:1px dashed var(--line); border-radius:12px; text-align:center; }
-  .legend { display:flex; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-top:16px; }
-  .legend span { display:flex; align-items:center; gap:6px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .msg .who2 { font-weight:600; margin-right:5px; }
+  .msg .ev { color:var(--muted); margin-right:5px; }
+  .msg .d { font:500 11.5px var(--f-mono); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; } }
 </style>
 </head>
 <body>
 <header>
   <span class="dot" id="live" aria-hidden="true"></span>
-  <h1>dk-watch</h1>
-  <span id="status" class="role">connecting…</span>
+  <h1>Agent office</h1>
+  <span id="status" class="muted">connecting…</span>
   <span class="spacer"></span>
-  <label class="role" for="session">Show</label>
+  <label class="muted" for="session">Show</label>
   <select id="session"></select>
-  <label class="role" for="filter">Feed</label>
+  <label class="muted" for="filter">Feed</label>
   <select id="filter"><option value="">All agents</option></select>
   <button type="button" id="clear">Clear</button>
 </header>
 <main>
-  <section aria-labelledby="team-h">
-    <h2 id="team-h">Team</h2>
-    <div class="grid" id="team"></div>
-    <div class="legend" id="legend"></div>
+  <section class="box" aria-labelledby="team-h">
+    <div class="bar"><h2 id="team-h">Team floor</h2><span class="spacer"></span><div class="chips" id="summary" aria-label="Team status"></div></div>
+    <div class="vox" id="vox">
+      <canvas id="voxc" aria-label="Voxel office. Drag to turn it; select a nameplate to see an agent."></canvas>
+      <div class="tags" id="tags"></div>
+      <div class="empty" id="empty" hidden>Nobody in the office. Start Claude Code from ~/Projects and send a message: the lead appears here.</div>
+      <span class="hint" id="hint">Drag to turn the office</span>
+      <div class="ctl"><button type="button" id="rotl" aria-label="Turn left">&lsaquo;</button><button type="button" id="rotr" aria-label="Turn right">&rsaquo;</button></div>
+    </div>
+    <div class="detail" id="detail" hidden></div>
+    <ul class="cast" id="legend"></ul>
   </section>
-  <section aria-labelledby="feed-h">
-    <h2 id="feed-h">Activity</h2>
-    <div class="feed" id="feed" aria-live="polite"></div>
+  <section class="box activity" aria-labelledby="feed-h">
+    <div class="bar"><h2 id="feed-h">Activity</h2><span class="spacer"></span><span class="muted">select a nameplate to filter</span></div>
+    <ol class="feed" id="feed"></ol>
   </section>
 </main>
+<script src="/vendor/three.min.js"></script>
 <script>
-const ICONS = {
-  lead: '<path d="M3 17h18l-2-10-5 4-2-6-2 6-5-4z"/><path d="M5 20h14"/>',
-  manager: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 13l2 2 4-4"/>',
-  implementer: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.4-.6-.6-2.4z"/>',
-  tester: '<path d="M9 3h6"/><path d="M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>',
-  auditor: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-  reviewer: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
-  explore: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-  other: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/>',
+// ---------- roles ----------
+const ROLE = {
+  lead:        { label: 'Lead',        model: 'Opus',   room: 'Corner office',  look: 'Crown',          c: '#f2a93b' },
+  manager:     { label: 'Manager',     model: 'Opus',   room: 'Planning room',  look: 'Square glasses', c: '#9b74ff' },
+  implementer: { label: 'Implementer', model: 'Sonnet', room: 'Dev pit',        look: 'Headphones',     c: '#49b85e' },
+  tester:      { label: 'Tester',      model: 'Sonnet', room: 'Test lab',       look: 'Lab goggles',    c: '#f06ba8' },
+  reviewer:    { label: 'Reviewer',    model: 'Sonnet', room: 'Review desk',    look: 'Monocle',        c: '#4a90f5' },
+  auditor:     { label: 'Auditor',     model: 'Opus',   room: 'Security booth', look: 'Guard cap',      c: '#ef6a5b' },
+  explore:     { label: 'Explorer',    model: '',       room: 'Map room',       look: 'Safari hat',     c: '#12a8a0' },
+  other:       { label: 'Teammate',    model: '',       room: 'Hot desk',       look: 'Antenna',        c: '#9aa0ae' },
 };
-const ROLE_LABEL = { lead:'Lead · Opus', manager:'Manager · Opus', implementer:'Implementer · Sonnet', tester:'Tester · Sonnet',
-  auditor:'Auditor · Opus', reviewer:'Reviewer · Sonnet', explore:'Explorer', other:'Teammate' };
 const RECENT_MS = 60 * 60 * 1000;   // the default view shows everything active in the last hour
 const BUSY_MS = 120 * 1000;         // a teammate counts as busy if it acted in the last 2 minutes
+const STALE_MS = 45 * 1000;         // "working" with no event for this long shows as idle
 
+// ---------- event state (unchanged logic from the card view) ----------
 const $ = (id) => document.getElementById(id);
 const agents = new Map();
 let all = [];
 
 function guessRole(text) {
   const t = (text || '').toLowerCase();
-  for (const r of ['manager','implementer','tester','auditor','reviewer']) if (t.includes(r)) return r;
+  for (const r of ['manager', 'implementer', 'tester', 'auditor', 'reviewer']) if (t.includes(r)) return r;
   if (t.includes('explore') || t.includes('plan')) return 'explore';
   return null;
 }
@@ -107,7 +147,9 @@ function isLeadEvent(e) { return !e.agentId && !e.teammate; }
 function keyOf(e) { return (e.session || '?') + '|' + (e.agentId || 'main'); }
 function fmtTime(ms) { return new Date(ms).toTimeString().slice(0, 8); }
 function ago(ms) { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? s + 's' : Math.round(s / 60) + 'm'; }
-function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+// mcp__claude-in-chrome__computer → computer (claude-in-chrome); keeps bubbles readable
+function toolName(t) { const m = /^mcp__(.+?)__(.+)$/.exec(t || ''); return m ? `${m[2]} (${m[1]})` : (t || ''); }
 function isApproval(e) { return /permission|approv/i.test(e.kind || '') || /permission|approv/i.test(e.message || ''); }
 
 function displayName(a) {
@@ -124,9 +166,9 @@ function apply(e) {
   let a = agents.get(k);
   if (!a) {
     const lead = isLeadEvent(e);
-    a = { key:k, session:e.session, id:e.agentId, type:e.agentType, worktree:e.worktree, cwd:e.cwd,
+    a = { key: k, session: e.session, id: e.agentId, type: e.agentType, worktree: e.worktree, cwd: e.cwd,
           role: lead ? 'lead' : (guessRole(e.agentType) || guessRole(e.worktree) || 'other'),
-          first:e.at, last:e.at, tools:0, edits:0, errors:0, status:'working', now:'' };
+          first: e.at, last: e.at, tools: 0, edits: 0, errors: 0, status: 'working', now: '' };
     agents.set(k, a);
   }
   if (e.teammate && a.role === 'lead') a.role = guessRole(e.agentType) || guessRole(e.worktree) || 'other';
@@ -137,9 +179,9 @@ function apply(e) {
   switch (e.event) {
     case 'SessionStart': a.status = 'idle'; a.now = 'Session started'; break;
     case 'UserPromptSubmit': a.status = 'working'; a.now = 'Thinking…'; break;
-    case 'PreToolUse': a.status = 'working'; a.now = `<b>${esc(e.tool)}</b> ${esc(e.detail || '')}`; break;
+    case 'PreToolUse': a.status = 'working'; a.now = `<b>${esc(toolName(e.tool))}</b> ${esc(e.detail || '')}`; break;
     case 'PostToolUse': a.tools++; if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(e.tool || '')) a.edits++; if (e.ok === false) a.errors++; break;
-    case 'PostToolUseFailure': a.tools++; a.errors++; a.now = `<b class="err">${esc(e.tool)} failed</b> ${esc(e.detail || '')}`; break;
+    case 'PostToolUseFailure': a.tools++; a.errors++; a.now = `<b class="err">${esc(toolName(e.tool))} failed</b> ${esc(e.detail || '')}`; break;
     case 'SubagentStart': a.status = 'working'; a.now = 'Starting…'; break;
     case 'SubagentStop': a.status = 'done'; a.now = 'Finished and reported'; break;
     case 'TeammateIdle': a.status = 'idle'; a.now = 'Idle'; break;
@@ -153,22 +195,18 @@ function apply(e) {
   }
 }
 
-// What a card shows. The lead's "turn ended" becomes "Team working" while any teammate is busy,
-// and "Your turn" only when nobody is working.
+// What a room shows: the pose, the status pill and the line under it. The lead's "turn ended" becomes
+// "Team working" while any teammate is busy, and "Your turn" only when nobody is working.
 function view(a, list) {
-  if (a.status === 'approval') return { badge:'Needs approval', cls:'error', now: a.now };
-  if (a.status === 'working' && Date.now() - a.last < 45000) return { badge:'Working', cls:'working', now: a.now };
-  if (a.status === 'done') return { badge:'Done', cls:'done', now: a.now || 'Finished and reported' };
+  if (a.status === 'approval') return { pose: 'approval', pill: 'Needs approval', cls: 'approval', html: a.now };
+  if (a.status === 'working' && Date.now() - a.last < STALE_MS) return { pose: 'working', pill: 'Working', cls: 'working', html: a.now };
+  if (a.status === 'done') return { pose: 'done', pill: 'Done', cls: 'done', html: a.now || 'Finished and reported' };
   if (a.role === 'lead' && a.status === 'paused') {
-    const busy = list.some((b) => b !== a && b.role !== 'lead' && b.status === 'working' && Date.now() - b.last < BUSY_MS);
-    return busy ? { badge:'Team working', cls:'teamwork', now:'Waiting for teammates to report' }
-                : { badge:'Your turn', cls:'waiting', now:'Finished — reply in the terminal' };
+    const busy = list.some((b) => b !== a && b.role !== 'lead' && (b.status === 'working' || b.status === 'approval') && Date.now() - b.last < BUSY_MS);
+    return busy ? { pose: 'teamwork', pill: 'Team working', cls: 'team', html: 'Waiting for teammates to report' }
+                : { pose: 'yourturn', pill: 'Your turn', cls: 'turn', html: '<b>Your turn.</b> Reply in the terminal.' };
   }
-  return { badge:'Idle', cls:'', now: a.now || 'Idle' };
-}
-
-function svg(role, size = 22) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[role]}</svg>`;
+  return { pose: 'idle', pill: 'Idle', cls: 'idle', html: '' };
 }
 
 function visibleAgents() {
@@ -178,9 +216,208 @@ function visibleAgents() {
   if (sel) return list.filter((a) => a.session === sel);
   return list.filter((a) => Date.now() - a.last < RECENT_MS);
 }
+function roomLabel(a, list) {
+  const same = list.filter((b) => b.role === a.role);
+  return ROLE[a.role].room + (same.length > 1 ? ` · desk ${same.indexOf(a) + 1}` : '');
+}
+
+// ---------- voxel art ----------
+// Each room is a 6×6 floor with two back walls, a desk, a monitor, role props and a character.
+// Units are blocks; y is up; the character faces +z (towards the desk and the default camera).
+const INK = '#1d1b2f', WOOD = '#d79b62', ROOM = 6, GAP = 1.6;
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16), t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  const ch = (v) => Math.round((t - v) * p + v);
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+// pixel signs above heads, drawn as voxels: '#' is a block
+const GLYPH = {
+  bang: ['.##.', '.##.', '.##.', '.##.', '....', '.##.'],
+  check: ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'],
+  z: ['####', '..#.', '.#..', '####'],
+  bell: ['..#..', '.###.', '.###.', '.###.', '#####', '..#..'],
+  d1: ['#....'], d2: ['#.#..'], d3: ['#.#.#'],
+};
+const SIGN = { approval: ['bang', '#e5484d', '#ffffff'], done: ['check', '#2f9e63', '#ffffff'], yourturn: ['bell', '#ffd23f', INK], idle: ['z', null, '#7c7a96'] };
+function signFor(pose, f) {
+  if (pose === 'working' || pose === 'teamwork') return [['d1', 'd2', 'd3'][f % 3], '#ffffff', pose === 'working' ? INK : '#7c7a96'];
+  return SIGN[pose] || null;
+}
+
+const B = { ok: false, az: Math.PI / 4, target: Math.PI / 4, items: new Map(), floors: [], sig: '' };
+function initB() {
+  const T = window.THREE;
+  try {
+    if (!T) throw new Error('three.js missing');
+    B.renderer = new T.WebGLRenderer({ canvas: $('voxc'), antialias: true, alpha: true });
+  } catch {
+    $('voxc').hidden = true; $('hint').textContent = '3D view unavailable (no WebGL); rooms listed instead';
+    $('tags').classList.add('flat'); document.querySelector('.ctl').hidden = true; $('vox').style.height = 'auto'; $('hint').style.position = 'static';
+    return;
+  }
+  B.T = T; B.ok = true;
+  B.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); B.renderer.shadowMap.enabled = true; B.renderer.shadowMap.type = T.PCFSoftShadowMap;
+  B.geo = new T.BoxGeometry(1, 1, 1); B.mats = new Map();
+  B.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 400); B.ray = new T.Raycaster();
+}
+const mat = (hex) => { if (!B.mats.has(hex)) B.mats.set(hex, new B.T.MeshLambertMaterial({ color: hex })); return B.mats.get(hex); };
+function vb(parent, x, y, z, w, h, d, hex, m) {
+  const o = new B.T.Mesh(B.geo, m || mat(hex));
+  o.scale.set(w, h, d); o.position.set(x + w / 2, y + h / 2, z + d / 2); o.castShadow = o.receiveShadow = true;
+  parent.add(o); return o;
+}
+function props(g, role, x0, z0, c) {
+  const BOOK = ['#4a90f5', '#f06ba8', '#ffd23f', '#49b85e', '#9b74ff', '#ef6a5b'];
+  if (role === 'lead') { vb(g, x0 + 1.4, .7, z0 + .3, 2.6, 1.2, .06, '#bfe3ff'); vb(g, x0 + 2.65, .7, z0 + .34, .1, 1.2, .06, '#ffffff'); }
+  if (role === 'lead' || role === 'other') { vb(g, x0 + 4.7, 0, z0 + 4.6, .7, .5, .7, '#c97b5a'); vb(g, x0 + 4.8, .5, z0 + 4.7, .5, .5, .5, '#4cae6b'); vb(g, x0 + 4.9, 1, z0 + 4.8, .3, .35, .3, '#5cc27b'); }
+  if (role === 'manager') { vb(g, x0 + 1.2, .6, z0 + .3, 3, 1.3, .08, '#ffffff'); [['#ffe680', 1.4, 1.4], ['#ffb8cc', 1.4, .9], ['#bcdcff', 2.2, 1.4], ['#b8efcb', 3, 1.4], ['#b8efcb', 3, .9]].forEach(([h, x, y]) => vb(g, x0 + x, y, z0 + .38, .55, .4, .03, h)); }
+  if (role === 'implementer') { vb(g, x0 + 2, .8, z0 + .3, 1.5, 1.1, .06, shade(c, .55)); vb(g, x0 + 2.8, .88, z0 + 3.8, .4, .22, .3, '#ffd23f'); vb(g, x0 + 2.9, 1.1, z0 + 3.85, .25, .22, .25, '#ffd23f'); vb(g, x0 + 3.15, 1.18, z0 + 3.92, .08, .06, .1, '#ff8a3d'); }
+  if (role === 'tester') { vb(g, x0 + .3, 1.1, z0 + 1.3, .6, .1, 2.6, '#b48a5e'); ['#f06ba8', '#49b85e', '#4a90f5', '#ffd23f'].forEach((h, i) => vb(g, x0 + .45, 1.2, z0 + 1.5 + i * .6, .25, .5, .25, h)); vb(g, x0 + 1.5, 1.1, z0 + .3, 1.4, .5, .06, '#e3f5ea'); }
+  if (role === 'reviewer') { vb(g, x0 + .3, 0, z0 + 1.2, .7, 1.9, 2.8, '#c7a77f'); for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) vb(g, x0 + 1, .15 + r * .6, z0 + 1.35 + i * .43, .04, .42, .3, BOOK[(i + r * 2) % 6]); }
+  if (role === 'auditor') { [[1.2, 1.1], [2.6, 1.1], [1.2, .45], [2.6, .45]].forEach(([x, y]) => { vb(g, x0 + x, y, z0 + .3, 1.2, .55, .08, '#26345e'); vb(g, x0 + x + .15, y + .3, z0 + .39, .7, .06, .02, '#8fa6ef'); }); vb(g, x0 + 4.6, 0, z0 + 4.6, .8, 1.1, .6, '#9aa3b8'); }
+  if (role === 'explore') { vb(g, x0 + 1.2, .6, z0 + .3, 3, 1.3, .06, '#f5edd8'); vb(g, x0 + 1.5, .9, z0 + .37, .9, .6, .02, '#bfdca0'); vb(g, x0 + 2.8, 1.1, z0 + .37, 1, .5, .02, '#bfdca0'); vb(g, x0 + 4.8, 0, z0 + 4.8, .3, .3, .3, '#8a6a3c'); vb(g, x0 + 4.6, .3, z0 + 4.6, .7, .7, .7, '#7cc6e6'); }
+}
+function accessory(h, role) {
+  const top = 1.76;
+  if (role === 'lead') { vb(h, -.35, top, -.28, .7, .12, .6, '#ffd84d'); [-.35, -.07, .2].forEach((x) => vb(h, x, top + .12, -.05, .15, .2, .15, '#ffd84d')); vb(h, -.05, top + .03, .32, .1, .06, .02, '#e5484d'); }
+  if (role === 'manager') { vb(h, -.34, 1.36, .41, .3, .26, .02, '#3b3355'); vb(h, .04, 1.36, .41, .3, .26, .02, '#3b3355'); vb(h, -.26, 1.4, .42, .15, .17, .02, '#e8e2ff'); vb(h, .12, 1.4, .42, .15, .17, .02, '#e8e2ff'); }
+  if (role === 'implementer') { vb(h, -.35, top, -.05, .7, .1, .15, '#2b3042'); vb(h, -.57, 1.22, -.15, .14, .35, .4, '#2b3042'); vb(h, .43, 1.22, -.15, .14, .35, .4, '#2b3042'); }
+  if (role === 'tester') { vb(h, -.43, 1.55, .38, .86, .14, .04, '#2b3042'); vb(h, -.35, 1.52, .41, .27, .18, .03, '#c9f0ff'); vb(h, .05, 1.52, .41, .27, .18, .03, '#c9f0ff'); }
+  if (role === 'reviewer') vb(h, .04, 1.36, .41, .26, .26, .02, '#e0ad2a');
+  if (role === 'auditor') { vb(h, -.47, top, -.4, .94, .24, .82, '#2b3a67'); vb(h, -.47, top, .42, .94, .07, .3, '#1f2a4d'); vb(h, -.07, top + .08, .43, .14, .12, .02, '#ffd84d'); }
+  if (role === 'explore') { vb(h, -.7, top, -.65, 1.4, .07, 1.3, '#cdb276'); vb(h, -.38, top + .07, -.33, .76, .3, .66, '#dcc48f'); vb(h, -.38, top + .1, .33, .76, .07, .02, '#7a5c2e'); }
+  if (role === 'other') { vb(h, -.04, top, -.04, .08, .4, .08, '#2b3042'); vb(h, -.12, top + .4, -.12, .24, .24, .24, '#e5484d'); }
+}
+function buildRoom(S, a, x0, z0) {
+  const c = ROLE[a.role].c, g = new B.T.Group(); S.add(g);
+  for (let u = 0; u < ROOM; u++) for (let w = 0; w < ROOM; w++) {
+    const fl = vb(g, x0 + u, -.3, z0 + w, 1, .3, 1, (u + w) % 2 ? shade(c, .82) : shade(c, .72)); fl.userData.k = a.key; B.floors.push(fl);
+  }
+  vb(g, x0, 0, z0, ROOM, 2, .3, shade(c, .62)); vb(g, x0, 0, z0 + .3, .3, 2, ROOM - .3, shade(c, .55));
+  vb(g, x0, 2, z0, ROOM, .12, .3, shade(c, .15)); vb(g, x0, 2, z0 + .3, .3, .12, ROOM - .3, shade(c, .15));
+  vb(g, x0 + 1.2, 0, z0 + 1.5, 3.4, .02, 3.2, shade(c, .5));
+  props(g, a.role, x0, z0, c);
+  const dx = x0 + 1.6, dz = z0 + 3.3;
+  vb(g, dx, 0, dz, 2.7, .78, 1.1, shade(WOOD, -.15)); vb(g, dx - .05, .78, dz - .05, 2.8, .1, 1.2, WOOD);
+  vb(g, dx + 1.75, .88, dz + .2, .9, .62, .12, '#dde2ec'); vb(g, dx + 2.1, .88, dz + .2, .2, .05, .3, '#b8bfcc');
+  const logo = vb(g, dx + 2.05, 1.1, dz + .32, .3, .18, .02, '', new B.T.MeshLambertMaterial({ color: '#b8bfcc', emissive: '#000000' }));
+  vb(g, dx + .1, .88, dz + .55, .28, .3, .28, shade(c, .6));
+  const ch = new B.T.Group(); ch.position.set(dx + .95, 0, dz - .65); g.add(ch);
+  vb(ch, -.45, .35, -.65, .9, 1, .15, '#5a6075');
+  const body = new B.T.Group(); ch.add(body);
+  vb(body, -.4, .3, -.3, .8, .72, .6, shade(c, -.3));
+  const head = new B.T.Group(); body.add(head);
+  vb(head, -.45, 1.02, -.38, .9, .74, .78, c);
+  const eyes = [vb(head, -.28, 1.42, .4, .13, .15, .03, INK), vb(head, .1, 1.42, .4, .13, .15, .03, INK)];
+  vb(head, -.42, 1.3, .4, .12, .06, .02, '#ff8fa8'); vb(head, .3, 1.3, .4, .12, .06, .02, '#ff8fa8');
+  accessory(head, a.role);
+  const armL = vb(body, -.62, .82, .05, .2, .14, .55, shade(c, -.3)), armR = vb(body, .42, .82, .05, .2, .14, .55, shade(c, -.3));
+  const sign = new B.T.Group(); sign.position.set(dx + .95, 2.75, dz - .65); g.add(sign);
+  const tag = document.createElement('button'); tag.type = 'button'; tag.className = 'tag';
+  tag.addEventListener('click', () => toggleFilter(a.key)); $('tags').appendChild(tag);
+  B.items.set(a.key, { a, body, eyes, armL, armR, logo, sign, tag, pose: '', html: '', anchor: new B.T.Vector3(x0 + ROOM / 2, 0, z0 + ROOM + .3) });
+}
+function layoutCols(n) { return Math.max(1, Math.min(n, $('vox').clientWidth < 640 ? 2 : 4)); }
+// Rebuilds the scene only when the set of rooms or the column count changes.
+function syncScene(list) {
+  const cols = layoutCols(list.length), sig = cols + '#' + list.map((a) => a.key + ':' + a.role).join(',');
+  if (sig === B.sig) return;
+  B.sig = sig; B.items.clear(); B.floors = []; $('tags').textContent = '';
+  if (!B.ok) { list.forEach((a) => buildTagOnly(a)); return; }
+  const T = B.T, S = B.scene = new T.Scene();
+  S.add(new T.HemisphereLight(0xffffff, 0xaab4dd, 0.72));
+  const sun = new T.DirectionalLight(0xfff6e8, 0.8); sun.position.set(-18, 40, 26); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2; sun.shadow.bias = -0.0005; Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 140 }); S.add(sun);
+  const rows = Math.max(1, Math.ceil(list.length / cols)), offX = -(cols * (ROOM + GAP) - GAP) / 2, offZ = -(rows * (ROOM + GAP) - GAP) / 2;
+  vb(S, offX - 1, -.6, offZ - 1, cols * (ROOM + GAP) + 1, .3, rows * (ROOM + GAP) + 1, '#aab3e6');
+  list.forEach((a, i) => buildRoom(S, a, offX + (i % cols) * (ROOM + GAP), offZ + Math.floor(i / cols) * (ROOM + GAP)));
+  B.extent = (cols + rows) * (ROOM + GAP) / 2;
+  sizeB();
+}
+function buildTagOnly(a) {
+  const tag = document.createElement('button'); tag.type = 'button'; tag.className = 'tag';
+  tag.addEventListener('click', () => toggleFilter(a.key)); $('tags').appendChild(tag);
+  B.items.set(a.key, { a, tag, html: '' });
+}
+function sizeB() {
+  if (!B.ok) return;
+  const box = $('vox'), W = box.clientWidth, H = box.clientHeight;
+  B.renderer.setSize(Math.max(1, W), Math.max(1, H), false);
+  const asp = W / H, e = (B.extent || 7) * 0.707;
+  const v = Math.max(e * Math.sin(0.6) + 1.8, (e + 1.5) / asp);
+  Object.assign(B.cam, { left: -v * asp, right: v * asp, top: v, bottom: -v }); B.cam.updateProjectionMatrix();
+}
+function setSign(it, pose, f) {
+  const g = it.sign; while (g.children.length) g.remove(g.children[0]);
+  const s = signFor(pose, f); if (!s) return;
+  const G = GLYPH[s[0]], px = .13, w = G[0].length, h = G.length;
+  if (s[1]) vb(g, -(w * px) / 2 - px, -px, -.04, w * px + 2 * px, h * px + 2 * px, .06, s[1]);
+  G.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') vb(g, -(w * px) / 2 + i * px, (h - 1 - j) * px, .04, px, px, .08, s[2]); }));
+}
+
+// ---------- per-frame drawing ----------
+let views = new Map(), roomNames = new Map(), oldKeys = new Set();
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function updateTag(it) {
+  const v = views.get(it.a.key); if (!v) return;
+  const sel = $('filter').value === it.a.key, html = `${esc(roomNames.get(it.a.key) || '')}<em>${v.pill}</em>`;
+  it.tag.style.setProperty('--c', ROLE[it.a.role].c);
+  it.tag.className = `tag ${v.cls}${oldKeys.has(it.a.key) ? ' old' : ''}`;
+  it.tag.setAttribute('aria-pressed', String(sel));
+  it.tag.setAttribute('aria-label', `${displayName(it.a)}, ${ROLE[it.a.role].label}, ${v.pill}. Filter the activity log to this agent.`);
+  if (it.html !== html) { it.html = html; it.tag.innerHTML = html; }
+}
+function frame(t) {
+  const f = still ? 1 : Math.floor(t / 140);
+  if (!B.ok) { B.items.forEach(updateTag); return; }
+  B.az += (B.target - B.az) * 0.15;
+  const r = 80, el = 0.6, W = $('vox').clientWidth, H = $('vox').clientHeight;
+  B.cam.position.set(r * Math.cos(el) * Math.sin(B.az), r * Math.sin(el), r * Math.cos(el) * Math.cos(B.az)); B.cam.lookAt(0, 0, 0);
+  B.items.forEach((it) => {
+    const v = views.get(it.a.key); if (!v) return;
+    const p = v.pose, c = ROLE[it.a.role].c;
+    it.body.position.y = p === 'working' ? (f % 2) * .05 : p === 'done' ? [0, .18, .28, .18][f % 4] : 0;
+    const up = p === 'done', upR = p === 'done' || p === 'approval';
+    it.armL.position.y = .89 + (p === 'working' ? (f % 2) * .07 : up ? .9 : 0); it.armL.rotation.x = up ? -1.3 : 0;
+    it.armR.position.y = .89 + (p === 'working' ? ((f + 1) % 2) * .07 : upR ? .9 + (f % 2) * .1 : 0); it.armR.rotation.x = upR ? -1.3 : 0;
+    it.eyes.forEach((e) => { e.scale.y = p === 'idle' || f % 24 === 0 ? .04 : p === 'approval' ? .22 : .15; });
+    it.logo.material.emissive.set(p === 'working' && f % 2 ? c : '#000000'); it.logo.material.color.set(p === 'working' ? c : '#b8bfcc');
+    const key = p + (p === 'working' || p === 'teamwork' ? f % 3 : '');
+    if (it.pose !== key) { it.pose = key; setSign(it, p, f); }
+    it.sign.rotation.y = B.az; it.sign.position.y = 2.75 + (p === 'approval' ? (f % 2) * .12 : 0);
+    const q = it.anchor.clone().project(B.cam);
+    it.tag.style.left = ((q.x + 1) / 2 * W) + 'px'; it.tag.style.top = ((1 - q.y) / 2 * H - 4) + 'px';
+    updateTag(it);
+  });
+  if (B.scene) B.renderer.render(B.scene, B.cam);
+}
+function loop(t) { frame(t); requestAnimationFrame(loop); }
+
+// ---------- panels ----------
+function toggleFilter(k) { $('filter').value = $('filter').value === k ? '' : k; render(); }
+function renderSummary(list) {
+  const team = list.filter((a) => a.role !== 'lead').map((a) => views.get(a.key).cls);
+  const n = (c) => team.filter((x) => x === c).length;
+  const chips = [['work', `${n('working')} working`], n('approval') ? ['alert', `${n('approval')} needs approval`] : null,
+    ['ok', `${n('done')} done`], ['idle', `${n('idle')} idle`]].filter(Boolean);
+  $('summary').innerHTML = list.length ? chips.map(([c, t]) => `<span class="chip ${c}"><i></i>${t}</span>`).join('') : '';
+}
+// The detail strip shows the filtered agent, else whoever needs approval, else the lead.
+function renderDetail(list) {
+  const d = $('detail');
+  const a = list.find((x) => x.key === $('filter').value) || list.find((x) => views.get(x.key).cls === 'approval') || list.find((x) => x.role === 'lead') || list[0];
+  d.hidden = !a; if (!a) return;
+  const v = views.get(a.key), r = ROLE[a.role];
+  d.style.setProperty('--c', r.c);
+  d.innerHTML = `<span class="who"></span><span class="pill ${v.cls}">${v.pill}</span><span class="sub"></span>
+    <span class="say">${v.html || 'Nothing in progress'}</span>
+    <span class="stats"><span><b>${a.tools}</b> tools</span><span><b>${a.edits}</b> edits</span><span><b>${a.errors}</b> errors</span><span>active ${ago(a.last)} ago</span></span>`;
+  d.querySelector('.who').textContent = displayName(a);
+  d.querySelector('.sub').textContent = [r.label, r.model, roomNames.get(a.key)].filter(Boolean).join(' · ');
+}
 
 function render() {
-  // session dropdown: "Active now" (default), "All", then each lead session
+  // session dropdown: "Active now" (default), "Everything", then each lead session
   const sv = $('session'); const keep = sv.value;
   sv.textContent = '';
   const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sv.appendChild(o); };
@@ -189,45 +426,52 @@ function render() {
   sv.value = [...sv.options].some((o) => o.value === keep) ? keep : '';
 
   const list = visibleAgents().sort((x, y) => (x.role === 'lead' ? -1 : y.role === 'lead' ? 1 : x.first - y.first));
-  const team = $('team'); team.textContent = '';
-  if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'Nothing running. Start Claude Code from ~/Projects and send a message — the lead appears here.'; team.appendChild(d); }
-  for (const a of list) {
-    const v = view(a, list);
-    const c = document.createElement('div');
-    c.className = 'card' + (v.cls === 'working' ? ' working' : '');
-    c.style.setProperty('--c', `var(--${a.role})`);
-    c.innerHTML = `
-      <div class="head">
-        <div class="avatar">${svg(a.role)}</div>
-        <div><div class="name"></div><div class="role">${ROLE_LABEL[a.role]}</div></div>
-        <span class="badge ${v.cls}">${v.badge}</span>
-      </div>
-      <div class="now">${v.now || '&nbsp;'}</div>
-      <div class="stats"><span><b>${a.tools}</b> tools</span><span><b>${a.edits}</b> edits</span><span><b>${a.errors}</b> errors</span><span>active ${ago(a.last)} ago</span></div>`;
-    c.querySelector('.name').textContent = displayName(a);
-    team.appendChild(c);
-  }
 
   const fv = $('filter'); const fk = fv.value; fv.textContent = '';
   const fo = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; fv.appendChild(o); };
   fo('', 'All agents'); for (const a of list) fo(a.key, displayName(a));
   fv.value = [...fv.options].some((o) => o.value === fk) ? fk : '';
 
+  views = new Map(list.map((a) => [a.key, view(a, list)]));
+  roomNames = new Map(list.map((a) => [a.key, roomLabel(a, list)]));
+  oldKeys = new Set(list.filter((a) => Date.now() - a.last > RECENT_MS && views.get(a.key).cls !== 'approval').map((a) => a.key));
+  $('empty').hidden = list.length > 0;
+  syncScene(list);
+  renderSummary(list);
+  renderDetail(list);
+
   const keys = new Set(list.map((a) => a.key));
   const feed = $('feed'); feed.textContent = '';
   const rows = all.filter((e) => e.event !== 'PostToolUse' && keys.has(keyOf(e)) && (!fv.value || keyOf(e) === fv.value)).slice(-200).reverse();
   for (const e of rows) {
     const a = agents.get(keyOf(e));
-    const r = document.createElement('div'); r.className = 'row'; r.style.setProperty('--c', `var(--${a.role})`);
-    r.innerHTML = `<span class="t">${fmtTime(e.at)}</span><span class="ic">${svg(a.role, 16)}</span><span class="msg"><span class="who"></span><span class="ev"></span><span class="d"></span></span>`;
-    r.querySelector('.who').textContent = displayName(a);
-    r.querySelector('.ev').textContent = e.event === 'PreToolUse' ? (e.tool || '') : e.event === 'Notification' ? (isApproval(e) ? 'needs approval' : 'turn ended') : e.event;
+    const r = document.createElement('li'); r.className = 'row'; r.style.setProperty('--c', ROLE[a.role].c);
+    r.innerHTML = '<span class="t"></span><i></i><span class="msg"><span class="who2"></span><span class="ev"></span><span class="d"></span></span>';
+    r.querySelector('.t').textContent = fmtTime(e.at);
+    r.querySelector('.who2').textContent = displayName(a);
+    r.querySelector('.ev').textContent = e.event === 'PreToolUse' ? toolName(e.tool) : e.event === 'Notification' ? (isApproval(e) ? 'needs approval' : 'turn ended') : e.event;
     r.querySelector('.d').textContent = e.event === 'Notification' ? '' : (e.detail || e.task || '');
     feed.appendChild(r);
   }
 }
 
-$('legend').innerHTML = Object.keys(ROLE_LABEL).map((r) => `<span style="color:var(--${r})">${svg(r, 16)}<span style="color:var(--muted)">${ROLE_LABEL[r]}</span></span>`).join('');
+$('legend').innerHTML = Object.values(ROLE).map((r) => `<li style="--c:${r.c}"><i></i><span><b>${r.label}</b> ${[r.model, r.look].filter(Boolean).join(' · ')}</span></li>`).join('');
+
+// ---------- controls ----------
+initB();
+{
+  const cv = $('voxc'); let down = null, moved = 0;
+  cv.addEventListener('pointerdown', (e) => { down = e.clientX; moved = 0; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', (e) => { if (down === null) return; const dx = e.clientX - down; down = e.clientX; moved += Math.abs(dx); B.target -= dx * 0.01; });
+  cv.addEventListener('pointerup', (e) => {
+    down = null; if (moved > 4 || !B.ok) return;
+    const r = cv.getBoundingClientRect(), m = new B.T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    B.ray.setFromCamera(m, B.cam); const hit = B.ray.intersectObjects(B.floors)[0]; if (hit) toggleFilter(hit.object.userData.k);
+  });
+  $('rotl').onclick = () => { B.target += Math.PI / 4; }; $('rotr').onclick = () => { B.target -= Math.PI / 4; };
+  const resize = new ResizeObserver(() => { render(); sizeB(); });   // render() rebuilds the scene if the column count changed
+  resize.observe($('vox'));
+}
 
 let lastSeq = 0, pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
@@ -241,6 +485,7 @@ function connect() {
 $('session').onchange = render; $('filter').onchange = render;
 $('clear').onclick = () => fetch('/clear', { method: 'POST' });
 setInterval(render, 5000);
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
