@@ -65,8 +65,8 @@
 </head>
 <body>
 <div id="wrap"><div id="stage">
-  <img class="abs px full" src="/sprites/far.svg" alt="" style="filter: blur(1.6px) brightness(.82) saturate(.9)">
-  <img class="abs px full" src="/sprites/near.svg" alt="">
+  <img class="abs px full" data-sprite="far" alt="" style="filter: blur(1.6px) brightness(.82) saturate(.9)">
+  <img class="abs px full" data-sprite="near" alt="">
   <div class="abs full" style="background: linear-gradient(180deg, rgba(96,110,40,.42) 0%, rgba(96,110,40,.12) 45%, rgba(0,0,0,0) 60%)"></div>
   <div class="abs glow" style="left: 222px; top: 154px"></div>
   <div class="abs glow" style="left: 550px; top: 178px; animation-duration: 1.7s"></div>
@@ -80,7 +80,7 @@
 
   <div id="boss" hidden>
     <div class="abs shadow" style="left: 70px; top: 592px; width: 320px; height: 36px"></div>
-    <img id="bossImg" class="abs px bob" src="/sprites/boss.svg" alt="The goal, drawn as a boss" style="left: 10px; top: 222px; width: 400px; height: 400px; transition: opacity .8s">
+    <img id="bossImg" class="abs px bob" data-sprite="boss" alt="The goal, drawn as a boss" style="left: 10px; top: 222px; width: 400px; height: 400px; transition: opacity .8s">
   </div>
   <div id="party"></div>
   <div id="bossUi" hidden>
@@ -134,6 +134,13 @@
   </div>
 </div></div>
 <script>
+// ---------- sprites ----------
+// Bump SPRITE_V whenever sprites/ changes: the server lets browsers cache sprites for a day, and the version in the
+// URL makes them fetch the new art at once.
+const SPRITE_V = '2';
+const spriteUrl = (name) => `/sprites/${name}.svg?v=${SPRITE_V}`;
+for (const img of document.querySelectorAll('img[data-sprite]')) img.src = spriteUrl(img.dataset.sprite);
+
 // ---------- roles ----------
 const ROLE = {
   lead:        { label: 'Lead',        model: 'Opus',   sprite: 'lead' },
@@ -315,7 +322,7 @@ function renderParty(list, views) {
     const x = Math.round(520 + t * 400), y = Math.round(196 + t * 118), dx = fwd ? -60 : 0;
     h.btn.style.left = x + 'px'; h.btn.style.top = y + 'px'; h.btn.style.zIndex = 10 + i; h.btn.style.transform = `translateX(${dx}px)`;
     h.shadow.style.left = (x + 40) + 'px'; h.shadow.style.top = (y + 178) + 'px'; h.shadow.style.transform = `translateX(${dx}px)`;
-    const src = `/sprites/${spriteOf(a, list)}.svg`; if (h.img.getAttribute('src') !== src) h.img.src = src;
+    const src = spriteUrl(spriteOf(a, list)); if (h.img.getAttribute('src') !== src) h.img.src = src;
     h.img.style.left = -(FRAME[v.cls] * FRAME_W) + 'px';
     h.clip.className = 'clip ' + (v.cls === 'idle' || v.cls === 'team' ? 'bob' : v.cls === 'done' ? 'hop' : '');
     h.sign.textContent = miss ? 'MISS' : v.cls === 'working' ? a.now : v.cls === 'approval' ? '!' : v.cls === 'turn' ? 'YOUR TURN' : '';
@@ -400,7 +407,7 @@ function renderList(list, views) {
   $('plist').replaceChildren(...list.map((a) => {
     const v = views.get(a.key), b = document.createElement('button');
     b.type = 'button'; b.className = 'prow'; b.setAttribute('aria-pressed', String(filterKey === a.key));
-    b.innerHTML = `<span class="face"><img class="px" alt="" src="/sprites/${spriteOf(a, list)}.svg"></span>
+    b.innerHTML = `<span class="face"><img class="px" alt="" src="${spriteUrl(spriteOf(a, list))}"></span>
       <span class="nm"><b></b><span></span></span>
       <span class="num" style="flex:1"><span>${a.dmg}</span><span class="bar"><i style="width:${Math.round(a.dmg / maxD * 100)}%;background:linear-gradient(90deg,#d8641e,#ffb347)"></i></span></span>
       <span class="num" style="width:70px"><span>${a.tools}</span><span class="bar"><i style="width:${Math.round(a.tools / maxT * 100)}%;background:linear-gradient(90deg,#2a6ad8,#6fc3ff)"></i></span></span>`;

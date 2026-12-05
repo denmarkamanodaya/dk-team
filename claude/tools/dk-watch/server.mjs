@@ -85,7 +85,7 @@ const server = createServer(async (req, res) => {
     return;
   }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page());
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }).end(page());   // so a new SPRITE_V reaches the browser
     return;
   }
   res.writeHead(404).end();

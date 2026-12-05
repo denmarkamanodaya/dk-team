@@ -50,4 +50,4 @@ node to-svg.mjs                                         # writes ../../sprites/*
 
 To go back to the original code-drawn sprites: `node ../build.mjs`.
 
-A browser caches sprites for a day (the server sends `max-age=86400`), so hard-refresh the dashboard after changing them.
+After changing `sprites/`, bump `SPRITE_V` at the top of the script in `../../index.html`. Browsers cache sprites for a day (the server sends `max-age=86400`), and the new version in the sprite URLs makes them fetch the new art right away.
