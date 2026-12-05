@@ -4,7 +4,7 @@ A local dashboard for dk-agents runs, drawn as a **turn-based pixel-art battle**
 
 The server is dependency-free Node (≥ 20) and binds to `127.0.0.1` only. The page uses local pixel-art SVG sprites that the server serves itself and system fonts, so it makes no external requests. The 1280×800 stage scales to fit the window.
 
-![dk-watch battle view](../../../docs/dk-watch-battle.gif)
+![dk-watch battle view](../../../docs/dk-watch-battle-hd2d.gif)
 
 ```
 Claude Code hook events ──► hooks/h8-watch.mjs ──POST /events──► server.mjs ──SSE──► http://127.0.0.1:4777
