@@ -1,6 +1,8 @@
 # Richer dk-watch sprites with a local image model
 
-The sprites that ship with dk-watch are hand-made pixel art drawn by code (`claude/tools/dk-watch/art/`). This guide is for making richer, more painterly pixel-art sprites on your own machine with a free, local image model, then dropping them into dk-watch. Nothing here calls a paid API.
+The sprites that ship with dk-watch are HD-2D pixel art made this way, with a local image model (how, with every prompt and seed: `claude/tools/dk-watch/art/comfy/NOTES.md`). The original hand-made sprites drawn by code (`claude/tools/dk-watch/art/*.mjs`) are kept as a dependency-free fallback. This guide is for making your own set on your machine with a free, local image model, then dropping it into dk-watch. Nothing here calls a paid API.
+
+**If you already run ComfyUI** (for example with Qwen-Image 2512 and Qwen-Image-Edit 2509, as the shipped set used), skip the install and model steps: `art/comfy/generate.py` drives any local ComfyUI, and the edit model keeps one character consistent across its four poses better than SDXL img2img does.
 
 It is written as **one prompt to paste into Claude Code** on the machine that has the graphics card. Read it first: it installs software and downloads several GB of model files.
 
@@ -15,16 +17,16 @@ It is written as **one prompt to paste into Claude Code** on the machine that ha
 
 ## The contract the sprites must meet
 
-dk-watch reads sprites by fixed name and fixed geometry. Keep these or the page breaks.
+dk-watch reads sprites by fixed name. The page sizes every sprite in CSS pixels (a frame is 165 × 192 CSS px, the boss 400 × 400, the backgrounds 1280 × 800), so each file can be **1×** or **2×** of the geometry below; keep the proportions or the page breaks. The shipped set has 2× characters and boss and 1× backgrounds (the page blurs the wall anyway).
 
-| File (`claude/tools/dk-watch/sprites/`) | Size (px) | Content |
+| File (`claude/tools/dk-watch/sprites/`) | 2× size (px) — 1× | Content |
 |---|---|---|
-| `lead.svg`, `manager.svg`, `implementer.svg`, `implementer-2.svg`, `tester.svg`, `reviewer.svg`, `auditor.svg`, `explorer.svg`, `teammate.svg` | 220 × 64 | 4 frames side by side, 55 px each: **idle, attack, kneel, victory**. Character faces **left**, about 32 × 48 px, standing in the right part of each frame with its feet near y = 62; the head centre is near (38, 26) in each frame (the party list crops the portrait there). The attack frame reaches left into the empty space. |
-| `boss.svg` | 100 × 100 | the goal as a monster, facing **right** |
-| `far.svg` | 320 × 200 | back wall of the arena (the page blurs it); torches at (88, 74), (170, 80), (250, 70) where the page draws flickering glows |
-| `near.svg` | 320 × 200 | floor from y ≈ 112 down, transparent above |
+| `lead.svg`, `manager.svg`, `implementer.svg`, `implementer-2.svg`, `tester.svg`, `reviewer.svg`, `auditor.svg`, `explorer.svg`, `teammate.svg` | 440 × 128 — 220 × 64 | 4 frames side by side, 110 px each (1×: 55): **idle, attack, kneel, victory**. Character faces **left**, about 64 × 96 px (1×: 32 × 48), standing in the right part of each frame with its feet near y = 124 (1×: 62); the head centre is near (76, 52) in each frame (1×: (38, 26); the party list crops the portrait there). The attack frame reaches left into the empty space. |
+| `boss.svg` | 200 × 200 — 100 × 100 | the goal as a monster, facing **right** |
+| `far.svg` | 640 × 400 — 320 × 200 | back wall of the arena (the page blurs it); torches at (176, 148), (340, 160), (500, 140) (1×: (88, 74), (170, 80), (250, 70)) where the page draws flickering glows |
+| `near.svg` | 640 × 400 — 320 × 200 | floor from y ≈ 224 (1×: 112) down, transparent above |
 
-All sprites are SVG made of 1-px `<rect>` runs with `shape-rendering="crispEdges"` and a transparent background (the format `art/hd.mjs` `svg()` writes). The page shows characters at 3×, the boss and the backgrounds at 4×, with `image-rendering: pixelated`.
+All sprites are SVG made of 1-px `<rect>` runs with `shape-rendering="crispEdges"` and a transparent background (the format `art/hd.mjs` `svg()` writes). At 2× the page shows characters at 1.5×, the boss and the backgrounds at 2× (at 1×: 3× and 4×), with `image-rendering: pixelated`.
 
 Role looks (keep them so people recognise the roles): Lead = knight, silver hair, gold circlet, red cape, sword. Manager = purple robe, glasses, scroll. Implementer = green tunic, apron, headphones, hammer (implementer-2: different hair colour). Tester = white lab coat over pink, goggles on the forehead, blue potion flask. Reviewer = long blue coat, gold monocle, book. Auditor = red tunic, steel chest plate, navy cap, round shield. Explorer = teal tunic, wide straw hat, map. Teammate = plain grey tunic, book. Boss = hunched horned lizard warrior with a red frill, tattered cream cape and a huge cleaver.
 

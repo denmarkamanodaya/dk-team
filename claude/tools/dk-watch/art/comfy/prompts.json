@@ -1,0 +1,51 @@
+{
+  "style": "pixel art, HD-2D JRPG battle sprite, detailed 16-bit Super Famicom era RPG style, one single character with compact heroic proportions about four heads tall, full body from head to feet, side view facing left, {look}, standing idle with a narrow upright silhouette, arms close to the body, crisp dark outline, rich shading with 4 to 5 tones per colour, warm rim light, isolated on a plain pure white background, centered, nothing else in the image",
+  "roles": {
+    "lead": {
+      "look": "young heroic knight with spiky silver hair and a gold circlet, blue armoured tunic with gold trim, steel pauldrons, a short red cape hanging straight down close behind the back, holding a longsword upright in front of the chest",
+      "item": "longsword"
+    },
+    "manager": {
+      "look": "older scholarly mage with neat grey hair tied back and a short grey beard, half-moon reading glasses, a long purple robe with gold trim, holding a rolled parchment scroll against the chest",
+      "item": "rolled scroll"
+    },
+    "implementer": {
+      "look": "young craftsman in a green tunic with a brown leather apron, short brown hair, headphones over the ears, holding a big smithing hammer",
+      "item": "smithing hammer"
+    },
+    "tester": {
+      "look": "young alchemist with an auburn ponytail, wearing a white lab coat over a pink outfit, brass goggles pushed up on the forehead, holding a glowing blue potion flask close to the chest",
+      "item": "blue potion flask"
+    },
+    "reviewer": {
+      "look": "wise sage in a long blue coat with gold trim, brown hair, a gold monocle over one eye, holding a thick leather-bound book close to the chest",
+      "item": "thick book"
+    },
+    "auditor": {
+      "look": "stern guard in a red tunic with a steel chest plate, dark hair under a navy blue cap, a round red shield with a steel rim strapped to the arm close to the body",
+      "item": "round shield"
+    },
+    "explorer": {
+      "look": "adventurer in a teal tunic, a straw hat, brown hair, a satchel, holding a folded map close to the chest",
+      "item": "unrolled map"
+    },
+    "teammate": {
+      "look": "humble villager in a plain grey tunic and brown trousers, dark hair, holding a small book",
+      "item": "small book"
+    }
+  },
+  "poses": {
+    "idle": "Keep exactly the same character, face, outfit, colours, pose and pixel art style: standing idle, full body, side view facing left, plain pure white background.",
+    "attack": "Keep exactly the same character, face, outfit, colours and pixel art style. Change only the pose: lunging forward to the left in a fierce attack, the {item} thrust far out to the left, legs in a wide stance. Full body, side view facing left, plain pure white background.",
+    "kneel": "Keep exactly the same character, face, outfit, colours and pixel art style. Change only the pose: kneeling down on one knee, head slightly bowed, the {item} held at the side. Full body, side view facing left, plain pure white background.",
+    "victory": "Keep exactly the same character, face, outfit, colours and pixel art style. Change only the pose: triumphant victory pose, the {item} raised high above the head with one arm, standing tall. Full body, side view facing left, plain pure white background."
+  },
+  "variants": {
+    "implementer-2": {
+      "from": "implementer",
+      "edit": "Keep exactly the same character, pose, outfit, colours and pixel art style. Change only the hair colour to bright ginger orange. Plain pure white background."
+    }
+  },
+  "boss": "pixel art, HD-2D JRPG boss monster sprite, detailed 16-bit Super Famicom era RPG style, one huge hunched horned lizard warrior, scaly olive and bronze hide, a spiky red neck frill, glowing yellow eyes, a tattered cream cape, wielding a massive jagged cleaver, full body, side view facing right, menacing, crisp dark outline, rich shading with 4 to 5 tones per colour, isolated on a plain pure white background, centered, nothing else in the image",
+  "scene": "pixel art, HD-2D JRPG battle background, detailed 16-bit Super Famicom era RPG style, a ruined ancient stone colosseum at dusk seen from a high camera angle looking down, a wide flat open arena floor of cracked dry earth and worn flagstones covering the whole lower half of the image starting right at the middle, a few scattered stone blocks at the edges, crumbling arched walls and broken pillars across the upper part, a blood-red sky with a huge dark red moon at the top, drifting red haze, no characters, no text"
+}
