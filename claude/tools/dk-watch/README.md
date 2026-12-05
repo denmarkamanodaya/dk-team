@@ -56,8 +56,9 @@ The hero's role comes from the agent type name: contains `manager`, `implementer
 | `server.mjs` | HTTP + SSE server, ring buffer of 5000 events, JSONL log, serves the sprites by allowlisted name |
 | `index.html` | the battle view (no build step, no external requests) |
 | `demo.mjs` | plays a made-up run into a running server (`dk-watch demo`) |
-| `sprites/*.svg` | pixel-art sprites: one 4-frame sheet per role (idle, attack, kneel, victory; 55×64 px per frame, shown at 3×), `boss.svg` (100×100, shown at 4×), `far.svg` + `near.svg` (dungeon, 320×200, shown at 4×) |
-| `art/` | the code that draws the sprites (`node art/build.mjs` rewrites `sprites/`): shapes on a pixel grid, shaded from a distance field, dithered and outlined |
+| `sprites/*.svg` | HD-2D pixel-art sprites made with a local image model (`art/comfy/`): one 4-frame sheet per role (idle, attack, kneel, victory; 110×128 px per frame, shown at 1.5×), `boss.svg` (200×200, shown at 2×), `far.svg` + `near.svg` (ruined colosseum under a red moon, 320×200, shown at 4×). The page sizes sprites in CSS pixels, so a 1× set (the code-drawn one) works too |
+| `art/comfy/` | how the shipped sprites were made: ComfyUI workflows, `generate.py`, `postprocess.py`, `to-svg.mjs`, the kept picks and seeds (`picks.json`, `NOTES.md`) |
+| `art/*.mjs` | the original code-drawn 1× sprites, kept as a dependency-free fallback (`node art/build.mjs` rewrites `sprites/` with them): shapes on a pixel grid, shaded from a distance field, dithered and outlined |
 | `../../hooks/h8-watch.mjs` | the hook that sends summaries |
 | `../../hooks/watch-settings-snippet.json` | settings to merge |
 | `../../hooks/__tests__/h8-watch.test.mjs` | tests: no content leaks, exits 0 with no server, disable flag |

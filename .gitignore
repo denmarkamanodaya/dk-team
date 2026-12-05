@@ -1,3 +1,6 @@
 .DS_Store
 node_modules/
 *.log
+
+# dk-watch AI sprite generation: raw ComfyUI outputs and intermediate sheets
+claude/tools/dk-watch/art/comfy/out/

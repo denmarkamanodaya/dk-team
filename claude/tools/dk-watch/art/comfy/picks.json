@@ -1,0 +1,70 @@
+{
+  "lead": {
+    "idle": "out/lead-idle-edit/lead-idle-edit_s7100.png",
+    "attack": "out/lead-attack/lead-attack_s7100.png",
+    "kneel": "out/lead-kneel/lead-kneel_s7101.png",
+    "victory": "out/lead-victory/lead-victory_s7101.png",
+    "victory_scale": 1.1,
+    "kneel_scale": 1.05
+  },
+  "manager": {
+    "idle": "out/manager-idle-edit/manager-idle-edit_s7100.png",
+    "attack": "out/manager-attack/manager-attack_s7103.png",
+    "kneel": "out/manager-kneel/manager-kneel_s7103.png",
+    "victory": "out/manager-victory/manager-victory_s7101.png"
+  },
+  "implementer": {
+    "idle": "out/implementer-idle-edit/implementer-idle-edit_s7100.png",
+    "attack": "out/implementer-attack/implementer-attack_s7101.png",
+    "kneel": "out/implementer-kneel/implementer-kneel_s7103.png",
+    "victory": "out/implementer-victory/implementer-victory_s7101.png"
+  },
+  "implementer-2": {
+    "idle": "out/implementer-2-idle/implementer-2-idle_s7100.png",
+    "attack": "out/implementer-2-attack/implementer-2-attack_s7100.png",
+    "kneel": "out/implementer-2-kneel/implementer-2-kneel_s7100.png",
+    "victory": "out/implementer-2-victory/implementer-2-victory_s7100.png"
+  },
+  "tester": {
+    "idle": "out/tester-idle-edit/tester-idle-edit_s7100.png",
+    "attack": "out/tester-attack/tester-attack_s7101.png",
+    "kneel": "out/tester-kneel/tester-kneel_s7101.png",
+    "victory": "out/tester-victory/tester-victory_s7101.png"
+  },
+  "reviewer": {
+    "idle": "out/reviewer-idle-edit/reviewer-idle-edit_s7101.png",
+    "attack": "out/reviewer-attack/reviewer-attack_s7101.png",
+    "kneel": "out/reviewer-kneel/reviewer-kneel_s7101.png",
+    "victory": "out/reviewer-victory/reviewer-victory_s7103.png"
+  },
+  "auditor": {
+    "idle": "out/auditor-idle-edit/auditor-idle-edit_s7100.png",
+    "attack": "out/auditor-attack/auditor-attack_s7101.png",
+    "kneel": "out/auditor-kneel/auditor-kneel_s7101.png",
+    "victory": "out/auditor-victory/auditor-victory_s7101.png"
+  },
+  "explorer": {
+    "idle": "out/explorer-idle-edit/explorer-idle-edit_s7100.png",
+    "attack": "out/explorer-attack/explorer-attack_s7103.png",
+    "kneel": "out/explorer-kneel/explorer-kneel_s7101.png",
+    "victory": "out/explorer-victory/explorer-victory_s7101.png",
+    "erode": 11
+  },
+  "teammate": {
+    "idle": "out/teammate-idle-edit/teammate-idle-edit_s7100.png",
+    "attack": "out/teammate-attack/teammate-attack_s7103.png",
+    "kneel": "out/teammate-kneel/teammate-kneel_s7101.png",
+    "victory": "out/teammate-victory/teammate-victory_s7101.png"
+  },
+  "boss": {
+    "file": "out/boss/boss_s7101.png",
+    "colors": 28
+  },
+  "scene": {
+    "file": "out/scene/scene_s7103.png",
+    "floor_y": 226,
+    "far_colors": 24,
+    "far_mode": 3,
+    "near_colors": 24
+  }
+}

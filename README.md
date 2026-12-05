@@ -184,7 +184,7 @@ The hook sends only event names, agent ids and types, tool names and a short det
 
 <br>
 
-The sprites are pixel art drawn by code in `claude/tools/dk-watch/art/` (`node build.mjs` rebuilds them). For richer sprites made with a local image model on your own NVIDIA GPU, paste the prompt in [docs/local-sprite-generation.md](docs/local-sprite-generation.md) into Claude Code on that machine.
+The sprites are HD-2D pixel art made with a free, local image model (Qwen-Image in ComfyUI, no paid API). Each hero is one character edited into four poses, so it looks the same in every frame. The workflows, prompts, seeds and scripts are in `claude/tools/dk-watch/art/comfy/` ([how they were made](claude/tools/dk-watch/art/comfy/NOTES.md)). To make your own set on your NVIDIA GPU, paste the prompt in [docs/local-sprite-generation.md](docs/local-sprite-generation.md) into Claude Code on that machine. The original code-drawn sprites are kept as a dependency-free fallback: `node claude/tools/dk-watch/art/build.mjs` brings them back.
 
 </details>
 
