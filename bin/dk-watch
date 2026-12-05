@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # dk-watch — start, stop or auto-start the agent dashboard (http://127.0.0.1:4777).
-# Usage: dk-watch [start|stop|restart|status|logs|autostart|no-autostart]
+# Usage: dk-watch [start|stop|restart|status|logs|demo|autostart|no-autostart]
 set -euo pipefail
 SERVER="@DK_TEAM@/tools/dk-watch/server.mjs"
 PORT="${DK_WATCH_PORT:-4777}"
@@ -35,6 +35,7 @@ case "${1:-start}" in
   restart) stop; sleep 0.5; start "${2:-}" ;;
   status)  running && echo "running → $URL" || echo "not running" ;;
   logs)    touch "$LOG"; tail -n 50 -f "$LOG" ;;
+  demo)    running || start; node "${SERVER%/server.mjs}/demo.mjs" --url "$URL/events" ;;
   autostart)
     NODE="$(command -v node)"
     if ! command -v launchctl >/dev/null 2>&1; then
@@ -69,5 +70,5 @@ PL
     fi
     launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
     rm -f "$PLIST"; echo "dk-watch auto-start removed" ;;
-  *) echo "Usage: dk-watch [start|stop|restart|status|logs|autostart|no-autostart]"; exit 2 ;;
+  *) echo "Usage: dk-watch [start|stop|restart|status|logs|demo|autostart|no-autostart]"; exit 2 ;;
 esac

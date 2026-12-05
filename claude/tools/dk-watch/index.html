@@ -3,113 +3,172 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dk-watch · agent team</title>
+<title>dk-watch · battle</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: dark; --bg:#0e0e10; --panel:#17171a; --raised:#212126; --line:#2a2a31; --text:#ededef; --muted:#9898a1;
-    --lead:#f5c451; --manager:#b18cff; --implementer:#3ddc97; --tester:#ffd166; --auditor:#ff6b6b; --reviewer:#5aa9ff; --explore:#2dd4bf; --other:#c0c0c8; }
+  /* Battle view: the agent team fights the goal as a turn-based pixel-art battle.
+     Hook events become moves: a tool call is a hit, a failed tool a miss, each task a shield on the boss.
+     All art is local pixel art (sprites/, built by art/build.mjs); system fonts only; no external requests.
+     The 1280x800 stage is scaled to fit the window. */
+  :root { --f: 'Avenir Next Condensed', 'Arial Narrow', 'Roboto Condensed', 'Segoe UI', system-ui, sans-serif; --win: rgba(10,16,40,.86); --edge: rgba(220,214,190,.75); --gold: #ffd76a; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:13px/1.45 Inter, system-ui, -apple-system, sans-serif; }
-  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  header h1 { font-size:15px; margin:0; font-weight:600; }
-  .dot { width:8px; height:8px; border-radius:50%; background:#555; display:inline-block; }
-  .dot.on { background:#3ddc97; box-shadow:0 0 8px #3ddc97; }
-  select, button { background:var(--raised); color:var(--text); border:1px solid var(--line); border-radius:6px; height:30px; padding:0 10px; font:inherit; cursor:pointer; }
-  .spacer { flex:1; }
-  main { display:grid; grid-template-columns: 1fr 420px; gap:1px; background:var(--line); min-height: calc(100vh - 59px); }
-  section { background:var(--bg); padding:16px 20px; overflow:auto; }
-  h2 { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); margin:0 0 12px; font-weight:600; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:12px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px; position:relative; }
-  .card.working { border-color: color-mix(in srgb, var(--c) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent), 0 0 24px -8px var(--c); }
-  .head { display:flex; gap:10px; align-items:center; }
-  .avatar { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background: color-mix(in srgb, var(--c) 18%, transparent); color:var(--c); flex:none; }
-  .card.working .avatar { animation: pulse 1.4s ease-in-out infinite; }
-  @keyframes pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 15%, transparent); } }
-  .name { font-weight:600; }
-  .role { color:var(--muted); font-size:12px; }
-  .badge { margin-left:auto; font-size:11px; padding:2px 8px; border-radius:999px; background:var(--raised); color:var(--muted); white-space:nowrap; }
-  .badge.working { color:#0e0e10; background:var(--c); }
-  .badge.done { color:#3ddc97; }
-  .badge.error { color:#0e0e10; background:#ff6b6b; }
-  .badge.waiting { color:#0e0e10; background:#ededef; }
-  .badge.teamwork { color:#5aa9ff; }
-  .card.old { opacity:.55; }
-  .now { background:var(--raised); border-radius:8px; padding:8px 10px; min-height:36px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .now b { color:var(--c); font-weight:600; }
-  .stats { display:flex; gap:14px; color:var(--muted); font-size:12px; }
-  .stats span b { color:var(--text); font-weight:600; }
-  .feed { display:flex; flex-direction:column; gap:2px; font-size:12px; }
-  .row { display:grid; grid-template-columns: 56px 18px 1fr; gap:8px; align-items:start; padding:5px 6px; border-radius:6px; }
-  .row:hover { background:var(--panel); }
-  .t { color:var(--muted); font-variant-numeric: tabular-nums; }
-  .ic { color:var(--c); display:flex; padding-top:1px; }
-  .msg { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .msg .who { color:var(--c); font-weight:600; margin-right:6px; }
-  .msg .ev { color:var(--muted); margin-right:6px; }
-  .err { color:#ff6b6b; }
-  .empty { color:var(--muted); padding:24px; border:1px dashed var(--line); border-radius:12px; text-align:center; }
-  .legend { display:flex; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:12px; margin-top:16px; }
-  .legend span { display:flex; align-items:center; gap:6px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  html, body { margin: 0; height: 100%; background: #0b0703; overflow: hidden; }
+  #wrap { position: absolute; left: 50%; top: 50%; }
+  #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; overflow: hidden; transform-origin: 0 0; background: #140c06; font-family: var(--f); color: #f4efe2; }
+  .abs { position: absolute; } .px { image-rendering: pixelated; } .full { left: 0; top: 0; width: 1280px; height: 800px; pointer-events: none; }
+  button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .glow { width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(255,170,70,.55) 0%, rgba(255,140,40,.18) 40%, rgba(255,120,30,0) 70%); mix-blend-mode: screen; animation: flicker 1.3s infinite; pointer-events: none; }
+  .ember { width: 4px; height: 4px; background: #ffb347; animation: ember 5s linear infinite; }
+  .shadow { border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); pointer-events: none; }
+  .hero { position: absolute; width: 165px; height: 192px; transition: transform .35s steps(4), left .4s, top .4s; }
+  .hero .clip { display: block; position: relative; width: 165px; height: 192px; overflow: hidden; }
+  .hero img { position: absolute; left: 0; top: 0; width: 660px; height: 192px; max-width: none; }
+  .hero.old { opacity: .55; }
+  .sign { position: absolute; left: 80px; top: 16px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; background: var(--win); border: 1px solid var(--edge); border-radius: 4px; padding: 3px 8px; }
+  .sign:empty { display: none; }
+  .sign.miss { color: #ff8a7a; } .sign.alert { color: var(--gold); }
+  .pick { position: absolute; left: 72px; top: -4px; color: var(--gold); font-size: 18px; display: none; }
+  .hero.sel .pick { display: block; }
+  .dmg { position: absolute; font-style: italic; font-weight: 800; -webkit-text-stroke: 2px #2a0e06; paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0,0,0,.6); animation: dmg 1.5s ease-out both; pointer-events: none; }
+  .burst { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; mix-blend-mode: screen; pointer-events: none; animation: burst .7s ease-out both;
+    background: radial-gradient(circle, rgba(255,250,220,1) 0%, rgba(255,190,90,.9) 18%, rgba(255,110,40,.5) 38%, rgba(255,80,20,0) 62%), repeating-conic-gradient(rgba(255,230,160,.7) 0 6deg, rgba(255,230,160,0) 6deg 30deg); }
+  .shield { width: 22px; height: 26px; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); background: linear-gradient(180deg, #ff6a4a, #b0141e); }
+  .shield.broken { background: linear-gradient(180deg, #6a5a5a, #3a2a2a); opacity: .75; }
+  .breaktag { width: 120px; height: 34px; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); background: linear-gradient(180deg, #ff4a3a, #b0141e); text-align: center; padding-top: 4px; font-style: italic; font-weight: 800; font-size: 15px; letter-spacing: .08em; animation: banner 1.6s forwards; }
+  .window { background: var(--win); border: 2px solid var(--edge); border-radius: 6px; }
+  .menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; font-size: 20px; font-weight: 700; letter-spacing: .04em; color: #c9cde0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu button .cur { width: 22px; flex: none; color: var(--gold); }
+  .menu button[aria-pressed="true"] { color: #fff; }
+  .key { border: 1px solid #e8e2d0; border-radius: 3px; padding: 1px 6px; font-size: 12px; font-weight: 700; }
+  .logline { font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .logline .t { color: #8f97b8; font-size: 12px; margin-right: 6px; }
+  .prow { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; }
+  .prow[aria-pressed="true"] { background: linear-gradient(90deg, rgba(120,150,210,0), rgba(120,150,210,.35) 20%, rgba(120,150,210,.35) 80%, rgba(120,150,210,0)); }
+  .prow .face { width: 36px; height: 34px; position: relative; overflow: hidden; flex: none; }
+  .prow .face img { position: absolute; left: -58px; top: -34px; width: 440px; height: 128px; max-width: none; }
+  .prow .nm { width: 110px; display: flex; flex-direction: column; line-height: 1.05; text-shadow: 0 1px 0 #000; }
+  .prow .nm b { font-size: 13px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .prow .nm span { font-size: 12px; }
+  .prow .num { display: flex; flex-direction: column; align-items: flex-end; font-size: 20px; font-weight: 800; line-height: 1; text-shadow: 0 2px 0 #000; }
+  .prow .bar { width: 100%; height: 5px; background: rgba(0,0,0,.6); margin-top: 2px; } .prow .bar i { display: block; height: 100%; }
+  .bob { animation: bob 1.4s steps(2) infinite; } .hop { animation: hop .9s steps(3) infinite; } .blink { animation: blink .7s steps(1) infinite; }
+  @keyframes flicker { 0%,100% { opacity: .85; transform: scale(1); } 30% { opacity: 1; transform: scale(1.06); } 60% { opacity: .75; transform: scale(.97); } }
+  @keyframes ember { 0% { transform: translate(0,0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(30px,-260px); opacity: 0; } }
+  @keyframes dmg { 0% { transform: scale(2.2); opacity: 0; } 12% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+  @keyframes burst { 0% { transform: scale(.2) rotate(0); opacity: 1; } 100% { transform: scale(1.6) rotate(40deg); opacity: 0; } }
+  @keyframes banner { 0% { transform: scaleX(.2); opacity: 0; } 15% { transform: scaleX(1); opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes hop { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-14px); } }
+  @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<header>
-  <span class="dot" id="live" aria-hidden="true"></span>
-  <h1>dk-watch</h1>
-  <span id="status" class="role">connecting…</span>
-  <span class="spacer"></span>
-  <label class="role" for="session">Show</label>
-  <select id="session"></select>
-  <label class="role" for="filter">Feed</label>
-  <select id="filter"><option value="">All agents</option></select>
-  <button type="button" id="clear">Clear</button>
-</header>
-<main>
-  <section aria-labelledby="team-h">
-    <h2 id="team-h">Team</h2>
-    <div class="grid" id="team"></div>
-    <div class="legend" id="legend"></div>
-  </section>
-  <section aria-labelledby="feed-h">
-    <h2 id="feed-h">Activity</h2>
-    <div class="feed" id="feed" aria-live="polite"></div>
-  </section>
-</main>
+<div id="wrap"><div id="stage">
+  <img class="abs px full" src="/sprites/far.svg" alt="" style="filter: blur(1.6px) brightness(.82) saturate(.9)">
+  <img class="abs px full" src="/sprites/near.svg" alt="">
+  <div class="abs full" style="background: linear-gradient(180deg, rgba(96,110,40,.42) 0%, rgba(96,110,40,.12) 45%, rgba(0,0,0,0) 60%)"></div>
+  <div class="abs glow" style="left: 222px; top: 154px"></div>
+  <div class="abs glow" style="left: 550px; top: 178px; animation-duration: 1.7s"></div>
+  <div class="abs glow" style="left: 870px; top: 138px; animation-duration: 1.1s"></div>
+  <span class="abs ember" style="left: 360px; top: 300px"></span>
+  <span class="abs ember" style="left: 690px; top: 320px; animation-delay: 1s; background: #ffd27a"></span>
+  <span class="abs ember" style="left: 1004px; top: 280px; animation-delay: 2s"></span>
+  <span class="abs ember" style="left: 520px; top: 520px; animation-delay: .5s; animation-duration: 6s"></span>
+  <span class="abs ember" style="left: 820px; top: 560px; animation-delay: 3s; background: #ffd27a"></span>
+  <span class="abs ember" style="left: 180px; top: 600px; animation-delay: 1.5s; animation-duration: 6.5s"></span>
+
+  <div id="boss" hidden>
+    <div class="abs shadow" style="left: 70px; top: 592px; width: 320px; height: 36px"></div>
+    <img id="bossImg" class="abs px bob" src="/sprites/boss.svg" alt="The goal, drawn as a boss" style="left: 10px; top: 222px; width: 400px; height: 400px; transition: opacity .8s">
+  </div>
+  <div id="party"></div>
+  <div id="bossUi" hidden>
+    <div class="abs" style="left: 110px; top: 178px; width: 240px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+      <div id="shields" style="display: flex; gap: 6px"></div>
+      <div style="width: 200px; height: 7px; background: #1a0a0a; border: 1px solid rgba(255,255,255,.35)"><div id="hp" style="height: 100%; width: 100%; background: linear-gradient(90deg, #ff5a3c, #ffb347); transition: width .5s"></div></div>
+      <div id="breakSlot"></div>
+    </div>
+    <div class="abs" style="left: 28px; top: 118px; text-shadow: 0 2px 0 #000">
+      <div style="font-weight: 800; font-size: 18px; letter-spacing: .18em">SPEC WYRM</div>
+      <div id="goal" style="font-size: 15px; color: #e8dcc0"></div>
+      <div id="shieldText" style="font-size: 13px; color: #d8cfb6"></div>
+    </div>
+  </div>
+  <div id="fx"></div>
+
+  <div class="abs full" style="background: radial-gradient(ellipse at 55% 50%, rgba(0,0,0,0) 55%, rgba(10,4,0,.62) 100%)"></div>
+  <div class="abs" style="left: 0; top: 0; width: 1280px; height: 110px; background: linear-gradient(180deg, rgba(0,0,0,.85), rgba(0,0,0,0)); pointer-events: none"></div>
+
+  <div class="abs" style="left: 28px; top: 14px; font-style: italic; font-weight: 800; color: #6fc3ff; text-shadow: 0 0 10px rgba(80,170,255,.9)">
+    <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 22px">HIT</span><span id="combo" style="font-size: 58px; line-height: 1; color: #eaf6ff; -webkit-text-stroke: 2px #2a7ad8; paint-order: stroke fill">0</span></div>
+    <div style="font-size: 18px; letter-spacing: .06em">TOTAL <span id="total" style="font-size: 22px; color: #eaf6ff">0</span></div>
+  </div>
+  <div id="bannerSlot" class="abs" style="left: 380px; top: 16px; width: 520px; text-align: center"></div>
+  <div class="abs" style="right: 28px; top: 22px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; text-shadow: 0 1px 0 #000">
+    <span id="hint">Connecting…</span>
+    <span id="hintKey" style="width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.85); color: #1a1a1a; display: flex; align-items: center; justify-content: center; font-size: 14px; text-shadow: none">▶</span>
+  </div>
+  <div id="victory" class="abs" hidden style="left: 340px; top: 120px; width: 600px; text-align: center; font-style: italic; font-weight: 800; font-size: 46px; color: #ffe08a; -webkit-text-stroke: 2px #6a3a06; paint-order: stroke fill; text-shadow: 0 0 18px rgba(255,200,90,.8)">VICTORY · ALL TASKS DONE</div>
+  <div id="empty" class="abs window" hidden style="left: 440px; top: 300px; width: 400px; padding: 18px 22px; font-size: 18px; line-height: 1.35; text-align: center">No battle yet. Start Claude Code and send a message: the Lead walks onto the field.</div>
+
+  <div class="abs" style="left: 24px; top: 560px; width: 250px">
+    <div class="window menu" style="padding: 12px 16px 12px 12px">
+      <div style="font-size: 11px; font-weight: 700; letter-spacing: .2em; color: #b9c4e6; margin: 0 0 4px 32px">SHOW</div>
+      <div id="menu" role="group" aria-label="Which sessions to show"></div>
+    </div>
+    <div style="display: flex; gap: 16px; margin-top: 10px; font-size: 15px; color: #e8e2d0; align-items: center">
+      <button id="clear" type="button" style="display: flex; align-items: center; gap: 6px; min-height: 44px"><span class="key">C</span>Clear</button>
+      <span style="display: flex; align-items: center; gap: 6px"><span id="live" style="width: 9px; height: 9px; background: #6a6f86; display: inline-block"></span><span id="status">connecting…</span></span>
+    </div>
+  </div>
+
+  <div class="abs" style="left: 296px; top: 640px; width: 560px; padding: 10px 16px; background: linear-gradient(90deg, rgba(10,16,40,.85), rgba(10,16,40,.6) 70%, rgba(10,16,40,0)); border-left: 2px solid var(--edge)">
+    <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: .2em; color: #b9c4e6"><span>BATTLE LOG</span><span id="logFilter">ALL</span></div>
+    <div id="log" aria-live="polite"></div>
+  </div>
+
+  <div class="abs" style="left: 880px; top: 528px; width: 380px">
+    <div id="plist" style="max-height: 252px; overflow-y: auto"></div>
+    <div style="display: flex; justify-content: flex-end; gap: 46px; padding: 4px 10px 0; font-size: 11px; letter-spacing: .14em; color: #c9d2ee"><span>DAMAGE</span><span>TOOLS</span></div>
+  </div>
+</div></div>
 <script>
-const ICONS = {
-  lead: '<path d="M3 17h18l-2-10-5 4-2-6-2 6-5-4z"/><path d="M5 20h14"/>',
-  manager: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 13l2 2 4-4"/>',
-  implementer: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.4-.6-.6-2.4z"/>',
-  tester: '<path d="M9 3h6"/><path d="M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 14h9"/>',
-  auditor: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
-  reviewer: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
-  explore: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-  other: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/>',
+// ---------- roles ----------
+const ROLE = {
+  lead:        { label: 'Lead',        model: 'Opus',   sprite: 'lead' },
+  manager:     { label: 'Manager',     model: 'Opus',   sprite: 'manager' },
+  implementer: { label: 'Implementer', model: 'Sonnet', sprite: 'implementer' },
+  tester:      { label: 'Tester',      model: 'Sonnet', sprite: 'tester' },
+  reviewer:    { label: 'Reviewer',    model: 'Sonnet', sprite: 'reviewer' },
+  auditor:     { label: 'Auditor',     model: 'Opus',   sprite: 'auditor' },
+  explore:     { label: 'Explorer',    model: '',       sprite: 'explorer' },
+  other:       { label: 'Teammate',    model: '',       sprite: 'teammate' },
 };
-const ROLE_LABEL = { lead:'Lead · Opus', manager:'Manager · Opus', implementer:'Implementer · Sonnet', tester:'Tester · Sonnet',
-  auditor:'Auditor · Opus', reviewer:'Reviewer · Sonnet', explore:'Explorer', other:'Teammate' };
 const RECENT_MS = 60 * 60 * 1000;   // the default view shows everything active in the last hour
 const BUSY_MS = 120 * 1000;         // a teammate counts as busy if it acted in the last 2 minutes
+const STALE_MS = 45 * 1000;         // "working" with no event for this long shows as idle
+const MISS_MS = 1800;               // how long a failed tool shows as MISS
+const FRAME = { idle: 0, turn: 0, team: 0, working: 1, approval: 2, done: 3 };   // sprite-sheet frame per status
+const FRAME_W = 165;
 
+// ---------- event state ----------
 const $ = (id) => document.getElementById(id);
 const agents = new Map();
-let all = [];
+let all = [], tasks = [], combo = 0, live = false, showSel = '', filterKey = '';
 
 function guessRole(text) {
   const t = (text || '').toLowerCase();
-  for (const r of ['manager','implementer','tester','auditor','reviewer']) if (t.includes(r)) return r;
+  for (const r of ['manager', 'implementer', 'tester', 'auditor', 'reviewer']) if (t.includes(r)) return r;
   if (t.includes('explore') || t.includes('plan')) return 'explore';
   return null;
 }
 function isLeadEvent(e) { return !e.agentId && !e.teammate; }
 function keyOf(e) { return (e.session || '?') + '|' + (e.agentId || 'main'); }
 function fmtTime(ms) { return new Date(ms).toTimeString().slice(0, 8); }
-function ago(ms) { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? s + 's' : Math.round(s / 60) + 'm'; }
-function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+// mcp__claude-in-chrome__computer → computer (claude-in-chrome)
+function toolName(t) { const m = /^mcp__(.+?)__(.+)$/.exec(t || ''); return m ? `${m[2]} (${m[1]})` : (t || ''); }
 function isApproval(e) { return /permission|approv/i.test(e.kind || '') || /permission|approv/i.test(e.message || ''); }
-
 function displayName(a) {
   if (a.role === 'lead') return `Lead · started ${fmtTime(a.first).slice(0, 5)}${a.cwd ? ' · ' + a.cwd : ''}`;
   if (a.type) return a.type;
@@ -117,16 +176,28 @@ function displayName(a) {
   return 'teammate';
 }
 
+// Damage for one finished tool call: edits and writes hit hard, reads and searches lightly, a passing test run is a critical hit.
+function damageFor(e) {
+  const h = ((e.seq || 1) * 2654435761) >>> 0, roll = (lo, hi) => lo + (h % (hi - lo + 1));
+  const t = e.tool || '';
+  if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(t)) return { dmg: roll(300, 520) };
+  if (t === 'Bash' && /test|vitest|jest|pytest|spec|lint|tsc|check/i.test(e.detail || '')) return { dmg: roll(1000, 1500), kind: 'crit' };
+  if (t === 'Bash') return { dmg: roll(180, 380) };
+  if (/^(Read|Grep|Glob|LS)$/.test(t)) return { dmg: roll(80, 200) };
+  if (/^(Agent|Task|SendMessage)$/.test(t)) return { dmg: roll(220, 320) };
+  return { dmg: roll(110, 240) };
+}
+
 function apply(e) {
-  if (e.event === 'Cleared') { agents.clear(); all = []; return; }
+  if (e.event === 'Cleared') { agents.clear(); all = []; tasks = []; combo = 0; return; }
   all.push(e); if (all.length > 3000) all.shift();
   const k = keyOf(e);
   let a = agents.get(k);
   if (!a) {
     const lead = isLeadEvent(e);
-    a = { key:k, session:e.session, id:e.agentId, type:e.agentType, worktree:e.worktree, cwd:e.cwd,
+    a = { key: k, session: e.session, id: e.agentId, type: e.agentType, worktree: e.worktree, cwd: e.cwd,
           role: lead ? 'lead' : (guessRole(e.agentType) || guessRole(e.worktree) || 'other'),
-          first:e.at, last:e.at, tools:0, edits:0, errors:0, status:'working', now:'' };
+          first: e.at, last: e.at, tools: 0, edits: 0, errors: 0, dmg: 0, missAt: 0, status: 'working', now: '' };
     agents.set(k, a);
   }
   if (e.teammate && a.role === 'lead') a.role = guessRole(e.agentType) || guessRole(e.worktree) || 'other';
@@ -136,111 +207,241 @@ function apply(e) {
   a.last = e.at;
   switch (e.event) {
     case 'SessionStart': a.status = 'idle'; a.now = 'Session started'; break;
-    case 'UserPromptSubmit': a.status = 'working'; a.now = 'Thinking…'; break;
-    case 'PreToolUse': a.status = 'working'; a.now = `<b>${esc(e.tool)}</b> ${esc(e.detail || '')}`; break;
-    case 'PostToolUse': a.tools++; if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(e.tool || '')) a.edits++; if (e.ok === false) a.errors++; break;
-    case 'PostToolUseFailure': a.tools++; a.errors++; a.now = `<b class="err">${esc(e.tool)} failed</b> ${esc(e.detail || '')}`; break;
-    case 'SubagentStart': a.status = 'working'; a.now = 'Starting…'; break;
-    case 'SubagentStop': a.status = 'done'; a.now = 'Finished and reported'; break;
+    case 'UserPromptSubmit': a.status = 'working'; a.now = 'Thinking'; break;
+    case 'PreToolUse': a.status = 'working'; a.now = toolName(e.tool); if (live) banner(a, `${toolName(e.tool)}${e.detail ? ' · ' + e.detail : ''}`); break;
+    case 'PostToolUse':
+      a.tools++; if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(e.tool || '')) a.edits++;
+      if (e.ok === false) { a.errors++; a.missAt = e.at; combo = 0; if (live) popMiss(); }
+      else { const d = damageFor(e); a.dmg += d.dmg; combo++; if (live) popHit(d); }
+      break;
+    case 'PostToolUseFailure': a.tools++; a.errors++; a.missAt = e.at; combo = 0; if (live) popMiss(); break;
+    case 'SubagentStart': a.status = 'working'; a.now = 'Joining'; break;
+    case 'SubagentStop': a.status = 'done'; a.now = 'Reported'; break;
     case 'TeammateIdle': a.status = 'idle'; a.now = 'Idle'; break;
-    case 'TaskCreated': a.now = `<b>New task</b> ${esc(e.task || '')}`; break;
-    case 'TaskCompleted': a.now = `<b>Task done</b> ${esc(e.task || '')}`; break;
+    case 'TaskCreated': if (e.task) tasks.push({ session: e.session, subject: e.task, done: false }); break;
+    case 'TaskCompleted': {
+      const t = tasks.find((x) => x.session === e.session && x.subject === e.task && !x.done);
+      if (t) { t.done = true; if (live) popBreak(); }
+      break;
+    }
     case 'Stop': a.status = a.role === 'lead' ? 'paused' : 'idle'; a.now = ''; break;
     case 'Notification':
-      if (isApproval(e)) { a.status = 'approval'; a.now = `<b>Approve in the terminal</b> ${esc(e.message || '')}`; }
+      if (isApproval(e)) { a.status = 'approval'; a.now = e.message || 'Approve in the terminal'; }
       else if (a.status !== 'approval') { a.status = a.role === 'lead' ? 'paused' : 'idle'; a.now = ''; }
       break;
   }
 }
 
-// What a card shows. The lead's "turn ended" becomes "Team working" while any teammate is busy,
-// and "Your turn" only when nobody is working.
+// What a hero shows. The lead's "turn ended" becomes "team" while any teammate is busy, and "turn" only when nobody is working.
 function view(a, list) {
-  if (a.status === 'approval') return { badge:'Needs approval', cls:'error', now: a.now };
-  if (a.status === 'working' && Date.now() - a.last < 45000) return { badge:'Working', cls:'working', now: a.now };
-  if (a.status === 'done') return { badge:'Done', cls:'done', now: a.now || 'Finished and reported' };
+  if (a.status === 'approval') return { cls: 'approval', pill: 'Needs you', color: '#ff8a7a' };
+  if (a.status === 'working' && Date.now() - a.last < STALE_MS) return { cls: 'working', pill: 'Attacking', color: '#ffd76a' };
+  if (a.status === 'done') return { cls: 'done', pill: 'Done', color: '#8fe0a0' };
   if (a.role === 'lead' && a.status === 'paused') {
-    const busy = list.some((b) => b !== a && b.role !== 'lead' && b.status === 'working' && Date.now() - b.last < BUSY_MS);
-    return busy ? { badge:'Team working', cls:'teamwork', now:'Waiting for teammates to report' }
-                : { badge:'Your turn', cls:'waiting', now:'Finished — reply in the terminal' };
+    const busy = list.some((b) => b !== a && b.role !== 'lead' && (b.status === 'working' || b.status === 'approval') && Date.now() - b.last < BUSY_MS);
+    return busy ? { cls: 'team', pill: 'Defending', color: '#b9c4e6' } : { cls: 'turn', pill: 'Your turn', color: '#ffb35c' };
   }
-  return { badge:'Idle', cls:'', now: a.now || 'Idle' };
+  return { cls: 'idle', pill: 'Idle', color: '#c9cde0' };
 }
-
-function svg(role, size = 22) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[role]}</svg>`;
-}
-
 function visibleAgents() {
-  const sel = $('session').value;
   const list = [...agents.values()];
-  if (sel === 'all') return list;
-  if (sel) return list.filter((a) => a.session === sel);
+  if (showSel === 'all') return list;
+  if (showSel) return list.filter((a) => a.session === showSel);
   return list.filter((a) => Date.now() - a.last < RECENT_MS);
+}
+function shortName(a, list) {
+  const same = list.filter((b) => b.role === a.role);
+  return ROLE[a.role].label.toUpperCase() + (same.length > 1 ? ' ' + (same.indexOf(a) + 1) : '');
+}
+function spriteOf(a, list) {
+  if (a.role !== 'implementer') return ROLE[a.role].sprite;
+  return list.filter((b) => b.role === 'implementer').indexOf(a) % 2 ? 'implementer-2' : 'implementer';
+}
+
+// ---------- effects (live events only) ----------
+const HIT_SPOTS = [[240, 380], [300, 430], [190, 450], [320, 330], [260, 300], [210, 400]];
+let fxN = 0;
+function fx(el, ms) { $('fx').appendChild(el); setTimeout(() => el.remove(), ms); }
+function popHit(d) {
+  const [x, y] = HIT_SPOTS[fxN++ % HIT_SPOTS.length];
+  const b = document.createElement('span'); b.className = 'burst'; b.style.left = x + 'px'; b.style.top = y + 'px'; fx(b, 800);
+  const n = document.createElement('span'); n.className = 'dmg'; n.textContent = d.dmg;
+  n.style.left = (x + 10) + 'px'; n.style.top = (y - 70) + 'px';
+  n.style.fontSize = (d.kind === 'crit' ? 54 : d.dmg >= 480 ? 46 : 38) + 'px';
+  n.style.color = d.kind === 'crit' ? '#ffd23f' : d.dmg >= 480 ? '#ff6a3c' : '#ffffff';
+  fx(n, 1600);
+}
+function popMiss() {
+  const [x, y] = HIT_SPOTS[fxN++ % HIT_SPOTS.length];
+  const n = document.createElement('span'); n.className = 'dmg'; n.textContent = 'MISS';
+  n.style.left = (x + 10) + 'px'; n.style.top = (y - 70) + 'px'; n.style.fontSize = '34px'; n.style.color = '#b9c4e6';
+  fx(n, 1600);
+}
+function popBreak() {
+  const t = document.createElement('div'); t.className = 'breaktag'; t.textContent = 'BREAK!';
+  $('breakSlot').replaceChildren(t); setTimeout(() => t.remove(), 1700);
+}
+function banner(a, text) {
+  const list = visibleAgents(); if (!list.includes(a)) return;
+  const w = document.createElement('div'); w.style.animation = 'banner 1.8s forwards';
+  w.innerHTML = '<div style="font-weight:800;font-size:13px;letter-spacing:.24em"></div><div style="margin-top:4px;padding:7px 0;font-weight:800;font-size:22px;background:linear-gradient(90deg,rgba(16,48,120,0),rgba(16,48,120,.95) 25%,rgba(16,48,120,.95) 75%,rgba(16,48,120,0));border-top:2px solid rgba(110,190,255,.8);border-bottom:2px solid rgba(110,190,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:40px"></div>';
+  w.children[0].textContent = shortName(a, list); w.children[1].textContent = text;
+  $('bannerSlot').replaceChildren(w);
+}
+
+// ---------- render ----------
+const heroes = new Map();
+function heroEl(a) {
+  let h = heroes.get(a.key);
+  if (h) return h;
+  const root = document.createElement('div');
+  root.innerHTML = '<div class="abs shadow" style="width:90px;height:18px"></div><button type="button" class="hero"><span class="clip"><img class="px" alt=""></span><span class="sign"></span><span class="pick blink">▼</span></button>';
+  const [shadow, btn] = root.children;
+  btn.onclick = () => toggleFilter(a.key);
+  $('party').append(shadow, btn);
+  h = { shadow, btn, img: btn.querySelector('img'), sign: btn.querySelector('.sign'), clip: btn.querySelector('.clip') };
+  heroes.set(a.key, h);
+  return h;
+}
+function toggleFilter(k) { filterKey = filterKey === k ? '' : k; render(); }
+
+function renderParty(list, views) {
+  const keys = new Set(list.map((a) => a.key));
+  for (const [k, h] of heroes) if (!keys.has(k)) { h.shadow.remove(); h.btn.remove(); heroes.delete(k); }
+  const n = list.length;
+  list.forEach((a, i) => {
+    const h = heroEl(a), v = views.get(a.key), t = n > 1 ? i / (n - 1) : 0.5;
+    const miss = Date.now() - a.missAt < MISS_MS, fwd = v.cls === 'working';
+    const x = Math.round(520 + t * 400), y = Math.round(196 + t * 118), dx = fwd ? -60 : 0;
+    h.btn.style.left = x + 'px'; h.btn.style.top = y + 'px'; h.btn.style.zIndex = 10 + i; h.btn.style.transform = `translateX(${dx}px)`;
+    h.shadow.style.left = (x + 40) + 'px'; h.shadow.style.top = (y + 178) + 'px'; h.shadow.style.transform = `translateX(${dx}px)`;
+    const src = `/sprites/${spriteOf(a, list)}.svg`; if (h.img.getAttribute('src') !== src) h.img.src = src;
+    h.img.style.left = -(FRAME[v.cls] * FRAME_W) + 'px';
+    h.clip.className = 'clip ' + (v.cls === 'idle' || v.cls === 'team' ? 'bob' : v.cls === 'done' ? 'hop' : '');
+    h.sign.textContent = miss ? 'MISS' : v.cls === 'working' ? a.now : v.cls === 'approval' ? '!' : v.cls === 'turn' ? 'YOUR TURN' : '';
+    h.sign.className = 'sign' + (miss ? ' miss' : v.cls === 'approval' || v.cls === 'turn' ? ' alert blink' : '');
+    h.btn.classList.toggle('sel', filterKey === a.key);
+    h.btn.classList.toggle('old', Date.now() - a.last > RECENT_MS && v.cls !== 'approval');
+    h.btn.setAttribute('aria-label', `${displayName(a)}, ${ROLE[a.role].label}, ${v.pill}. Filter the battle log to this agent.`);
+  });
+}
+
+function renderBoss(list) {
+  const sessions = new Set(list.map((a) => a.session));
+  const ts = tasks.filter((t) => sessions.has(t.session)).slice(-8);
+  const open = ts.filter((t) => !t.done).length;
+  const shown = list.length > 0;
+  $('boss').hidden = !shown; $('bossUi').hidden = !shown;
+  const total = list.reduce((s, a) => s + a.dmg, 0);
+  const phase = 6000, hpPct = ts.length ? open / ts.length * 100 : 100 - (total % phase) / phase * 100;
+  $('hp').style.width = hpPct + '%';
+  $('shields').replaceChildren(...ts.map((t) => { const s = document.createElement('span'); s.className = 'shield' + (t.done ? ' broken' : ''); s.title = t.subject; return s; }));
+  const lead = list.find((a) => a.role === 'lead');
+  $('goal').textContent = lead && lead.cwd ? `Goal: the work in ${lead.cwd}` : 'Goal: the current request';
+  $('shieldText').textContent = ts.length ? `${open} of ${ts.length} shields left · each shield is one task` : 'No tasks yet: shields appear as tasks are created';
+  const won = ts.length > 0 && open === 0;
+  $('victory').hidden = !won; $('bossImg').style.opacity = won ? 0.35 : 1;
+  $('combo').textContent = combo; $('total').textContent = total;
+}
+
+function renderHint(list, views) {
+  const vs = list.map((a) => views.get(a.key).cls);
+  const [text, key] = vs.includes('approval') ? ['Approve in the terminal', '!'] : vs.includes('turn') ? ['Your turn: reply in the terminal', '!']
+    : vs.includes('working') ? ['Team turn: agents attacking', '▶'] : list.length ? ['Waiting for the next move', '▶'] : ['Waiting for a session', '▶'];
+  $('hint').textContent = text; $('hintKey').textContent = key;
+}
+
+function renderMenu() {
+  const leads = [...agents.values()].filter((x) => x.role === 'lead').sort((x, y) => y.first - x.first).slice(0, 4);
+  const opts = [['', 'Active now'], ['all', 'Everything'], ...leads.map((a) => [a.session, (a.cwd || 'session') + ' · ' + fmtTime(a.first).slice(0, 5)])];
+  if (!opts.some(([v]) => v === showSel)) showSel = '';
+  $('menu').replaceChildren(...opts.map(([v, label]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(v === showSel));
+    b.innerHTML = '<span class="cur"></span><span></span>'; b.children[0].textContent = v === showSel ? '»' : ''; b.children[1].textContent = label;
+    b.onclick = () => { showSel = v; render(); };
+    return b;
+  }));
+}
+
+function logText(e, a, list) {
+  const who = shortName(a, list).charAt(0) + shortName(a, list).slice(1).toLowerCase();
+  switch (e.event) {
+    case 'UserPromptSubmit': return [`${who} receives new orders.`, ''];
+    case 'PreToolUse': return [`${who} uses ${toolName(e.tool)}${e.detail ? ' on ' + e.detail : ''}.`, ''];
+    case 'PostToolUseFailure': return [`${who}'s ${toolName(e.tool)} misses! The tool failed.`, 'err'];
+    case 'SubagentStart': return [`${who} joins the battle!`, 'sys'];
+    case 'SubagentStop': return [`${who} finished and reported.`, 'ok'];
+    case 'TaskCreated': return [`New shield: ${e.task || 'a task'}.`, 'sys'];
+    case 'TaskCompleted': return [`Shield broken: ${e.task || 'a task'}!`, 'ok'];
+    case 'Notification': return isApproval(e) ? [`${who} needs approval: ${e.message || 'answer in the terminal'}.`, 'warn'] : null;
+    case 'Stop': return a.role === 'lead' ? [`${who}'s turn ends.`, ''] : null;
+    default: return null;
+  }
+}
+const LOG_C = { '': '#f4efe2', err: '#ff8a7a', warn: '#ffb35c', sys: '#ffd76a', ok: '#8fe0a0' };
+function renderLog(list) {
+  const keys = new Set(list.map((a) => a.key)), out = [];
+  for (let i = all.length - 1; i >= 0 && out.length < 6; i--) {
+    const e = all[i], k = keyOf(e);
+    if (!keys.has(k) || (filterKey && k !== filterKey)) continue;
+    const t = logText(e, agents.get(k), list); if (t) out.push([e, t]);
+  }
+  $('log').replaceChildren(...out.reverse().map(([e, [text, kind]]) => {
+    const d = document.createElement('div'); d.className = 'logline'; d.style.color = LOG_C[kind];
+    d.innerHTML = '<span class="t"></span><span></span>'; d.children[0].textContent = fmtTime(e.at); d.children[1].textContent = text;
+    return d;
+  }));
+  const fa = agents.get(filterKey);
+  $('logFilter').textContent = fa && keys.has(fa.key) ? shortName(fa, list) : 'ALL';
+}
+
+function renderList(list, views) {
+  const maxD = Math.max(1, ...list.map((a) => a.dmg)), maxT = Math.max(1, ...list.map((a) => a.tools));
+  $('plist').replaceChildren(...list.map((a) => {
+    const v = views.get(a.key), b = document.createElement('button');
+    b.type = 'button'; b.className = 'prow'; b.setAttribute('aria-pressed', String(filterKey === a.key));
+    b.innerHTML = `<span class="face"><img class="px" alt="" src="/sprites/${spriteOf(a, list)}.svg"></span>
+      <span class="nm"><b></b><span></span></span>
+      <span class="num" style="flex:1"><span>${a.dmg}</span><span class="bar"><i style="width:${Math.round(a.dmg / maxD * 100)}%;background:linear-gradient(90deg,#d8641e,#ffb347)"></i></span></span>
+      <span class="num" style="width:70px"><span>${a.tools}</span><span class="bar"><i style="width:${Math.round(a.tools / maxT * 100)}%;background:linear-gradient(90deg,#2a6ad8,#6fc3ff)"></i></span></span>`;
+    b.querySelector('.nm b').textContent = shortName(a, list);
+    const pill = b.querySelector('.nm span'); pill.textContent = v.pill + (a.errors ? ` · ${a.errors} miss` : ''); pill.style.color = v.color;
+    if (v.cls === 'approval') pill.classList.add('blink');
+    b.title = displayName(a);
+    b.onclick = () => toggleFilter(a.key);
+    return b;
+  }));
 }
 
 function render() {
-  // session dropdown: "Active now" (default), "All", then each lead session
-  const sv = $('session'); const keep = sv.value;
-  sv.textContent = '';
-  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sv.appendChild(o); };
-  add('', 'Active now'); add('all', 'Everything');
-  for (const a of [...agents.values()].filter((x) => x.role === 'lead').sort((x, y) => y.first - x.first)) add(a.session, displayName(a));
-  sv.value = [...sv.options].some((o) => o.value === keep) ? keep : '';
-
   const list = visibleAgents().sort((x, y) => (x.role === 'lead' ? -1 : y.role === 'lead' ? 1 : x.first - y.first));
-  const team = $('team'); team.textContent = '';
-  if (!list.length) { const d = document.createElement('div'); d.className = 'empty'; d.textContent = 'Nothing running. Start Claude Code from ~/Projects and send a message — the lead appears here.'; team.appendChild(d); }
-  for (const a of list) {
-    const v = view(a, list);
-    const c = document.createElement('div');
-    c.className = 'card' + (v.cls === 'working' ? ' working' : '');
-    c.style.setProperty('--c', `var(--${a.role})`);
-    c.innerHTML = `
-      <div class="head">
-        <div class="avatar">${svg(a.role)}</div>
-        <div><div class="name"></div><div class="role">${ROLE_LABEL[a.role]}</div></div>
-        <span class="badge ${v.cls}">${v.badge}</span>
-      </div>
-      <div class="now">${v.now || '&nbsp;'}</div>
-      <div class="stats"><span><b>${a.tools}</b> tools</span><span><b>${a.edits}</b> edits</span><span><b>${a.errors}</b> errors</span><span>active ${ago(a.last)} ago</span></div>`;
-    c.querySelector('.name').textContent = displayName(a);
-    team.appendChild(c);
-  }
-
-  const fv = $('filter'); const fk = fv.value; fv.textContent = '';
-  const fo = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; fv.appendChild(o); };
-  fo('', 'All agents'); for (const a of list) fo(a.key, displayName(a));
-  fv.value = [...fv.options].some((o) => o.value === fk) ? fk : '';
-
-  const keys = new Set(list.map((a) => a.key));
-  const feed = $('feed'); feed.textContent = '';
-  const rows = all.filter((e) => e.event !== 'PostToolUse' && keys.has(keyOf(e)) && (!fv.value || keyOf(e) === fv.value)).slice(-200).reverse();
-  for (const e of rows) {
-    const a = agents.get(keyOf(e));
-    const r = document.createElement('div'); r.className = 'row'; r.style.setProperty('--c', `var(--${a.role})`);
-    r.innerHTML = `<span class="t">${fmtTime(e.at)}</span><span class="ic">${svg(a.role, 16)}</span><span class="msg"><span class="who"></span><span class="ev"></span><span class="d"></span></span>`;
-    r.querySelector('.who').textContent = displayName(a);
-    r.querySelector('.ev').textContent = e.event === 'PreToolUse' ? (e.tool || '') : e.event === 'Notification' ? (isApproval(e) ? 'needs approval' : 'turn ended') : e.event;
-    r.querySelector('.d').textContent = e.event === 'Notification' ? '' : (e.detail || e.task || '');
-    feed.appendChild(r);
-  }
+  if (filterKey && !list.some((a) => a.key === filterKey)) filterKey = '';
+  const views = new Map(list.map((a) => [a.key, view(a, list)]));
+  $('empty').hidden = list.length > 0;
+  renderMenu(); renderParty(list, views); renderBoss(list); renderHint(list, views); renderLog(list); renderList(list, views);
 }
 
-$('legend').innerHTML = Object.keys(ROLE_LABEL).map((r) => `<span style="color:var(--${r})">${svg(r, 16)}<span style="color:var(--muted)">${ROLE_LABEL[r]}</span></span>`).join('');
+// ---------- scale the stage to the window ----------
+function fit() {
+  const k = Math.min(innerWidth / 1280, innerHeight / 800);
+  $('stage').style.transform = `scale(${k})`;
+  Object.assign($('wrap').style, { width: 1280 * k + 'px', height: 800 * k + 'px', marginLeft: -640 * k + 'px', marginTop: -400 * k + 'px' });
+}
+addEventListener('resize', fit); fit();
 
+// ---------- live feed ----------
 let lastSeq = 0, pending = false;
 function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
-fetch('/events').then((r) => r.json()).then((evs) => { evs.forEach((e) => { apply(e); lastSeq = e.seq; }); render(); connect(); });
+fetch('/events').then((r) => r.json()).then((evs) => { evs.forEach((e) => { apply(e); lastSeq = e.seq; }); live = true; render(); connect(); });
 function connect() {
   const es = new EventSource('/stream');
-  es.onopen = () => { $('live').classList.add('on'); $('status').textContent = 'live'; };
-  es.onerror = () => { $('live').classList.remove('on'); $('status').textContent = 'reconnecting…'; };
+  es.onopen = () => { $('live').style.background = '#8fe0a0'; $('status').textContent = 'live'; };
+  es.onerror = () => { $('live').style.background = '#6a6f86'; $('status').textContent = 'reconnecting…'; };
   es.onmessage = (m) => { const e = JSON.parse(m.data); if (e.seq <= lastSeq) return; lastSeq = e.seq; apply(e); schedule(); };
 }
-$('session').onchange = render; $('filter').onchange = render;
 $('clear').onclick = () => fetch('/clear', { method: 'POST' });
-setInterval(render, 5000);
+addEventListener('keydown', (e) => { if ((e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && e.target === document.body) fetch('/clear', { method: 'POST' }); });
+setInterval(render, 2000);
 </script>
 </body>
 </html>

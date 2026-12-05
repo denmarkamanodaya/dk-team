@@ -42,6 +42,10 @@ function readBody(req) {
 }
 
 const page = () => readFileSync(join(HERE, 'index.html'));
+// Sprites: a fixed allowlist of names (no path from the request reaches the file system), cached once read.
+const SPRITES = new Set(['lead', 'manager', 'implementer', 'implementer-2', 'tester', 'reviewer', 'auditor', 'explorer', 'teammate', 'boss', 'far', 'near']);
+const spriteCache = new Map();
+const sprite = (name) => { if (!spriteCache.has(name)) spriteCache.set(name, readFileSync(join(HERE, 'sprites', `${name}.svg`))); return spriteCache.get(name); };
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://${HOST}`);
@@ -72,6 +76,12 @@ const server = createServer(async (req, res) => {
   if (req.method === 'POST' && url.pathname === '/clear') {
     events.length = 0; record({ event: 'Cleared', agent: 'dk-watch' });
     res.writeHead(204).end();
+    return;
+  }
+  // The only static assets: the battle view's pixel-art sprites, by allowlisted name.
+  const sm = req.method === 'GET' && /^\/sprites\/([a-z0-9-]+)\.svg$/.exec(url.pathname);
+  if (sm && SPRITES.has(sm[1])) {
+    res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' }).end(sprite(sm[1]));
     return;
   }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
