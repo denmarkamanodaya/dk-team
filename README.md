@@ -2,7 +2,7 @@
 
 # dk-team
 
-**A Claude Code agent team that keeps working until your acceptance criteria pass, with a pixel-art battle dashboard to watch it.**
+**A Claude Code agent team that keeps working until your acceptance criteria pass, with an HD-2D pixel-art battle dashboard to watch it.**
 
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey)](#quick-start)
 [![Node](https://img.shields.io/badge/node-%E2%89%A5%2020-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
@@ -11,7 +11,9 @@
 [![Local first](https://img.shields.io/badge/local--first-no%20push%20until%20you%20say-blue)](#reference)
 [![Last commit](https://img.shields.io/github/last-commit/denmarkamanodaya/dk-team/main)](https://github.com/denmarkamanodaya/dk-team/commits/main)
 
-![dk-watch: the agent team fights the goal as a pixel-art turn-based battle](docs/dk-watch-battle.gif)
+![dk-watch: the agent team fights the goal as an HD-2D pixel-art turn-based battle](docs/dk-watch-battle.gif)
+
+**New in 1.1:** HD-2D JRPG-style heroes, boss and arena, made with a free local image model. [How the art was made](#the-dashboard).
 
 </div>
 
@@ -116,6 +118,8 @@ Also included: the **dk-coding** conventions (hexagonal architecture, strict DRY
 
 `dk-watch` is a small local web page (no dependencies, `127.0.0.1` only) that draws each run as a turn-based battle: your agents are the heroes on the right, the goal is the boss (the *Spec Wyrm*) on the left. Tool calls land as hits, failed tools as misses, and each task is a shield that breaks when it is done.
 
+The art is HD-2D pixel art in the style of 16-bit JRPG battles: detailed heroes that attack, kneel and celebrate, a horned lizard warlord as the boss, and a ruined colosseum under a red moon. It was all made on a local GPU with a free image model, and the prompts, seeds and scripts are in the repo ([how it was made](claude/tools/dk-watch/art/comfy/NOTES.md)).
+
 ![dk-watch still](docs/dashboard.png)
 
 <details>
@@ -125,7 +129,7 @@ Also included: the **dk-coding** conventions (hexagonal architecture, strict DRY
 
 | On screen | Comes from |
 |---|---|
-| A hero per agent: Lead (crown, sword), Manager (robe, scroll), Implementer (headphones, hammer), Tester (goggles, flask), Reviewer (monocle, book), Auditor (cap, shield), Explorer (hat, map), anyone else a grey Teammate | the agent type (`dk-<role>`); the main session is the Lead |
+| A hero per agent: Lead (silver-haired knight, gold circlet, sword, red cape), Manager (grey-bearded mage, purple robe, scroll), Implementer (headphones, apron, hammer; a second one has ginger hair), Tester (lab coat, goggles, blue flask), Reviewer (blue coat, monocle, book), Auditor (cap, steel plate, round shield), Explorer (straw hat, map), anyone else a grey-tunic Teammate | the agent type (`dk-<role>`); the main session is the Lead |
 | **Damage number** on the boss, with a burst | a finished tool call: edits and writes hit hard, reads and searches lightly, a passing test run is a gold **critical hit** |
 | **MISS** | a failed tool call (also resets the combo) |
 | **HIT** and **TOTAL** (top left) | successful tool calls in a row, and all damage dealt |
