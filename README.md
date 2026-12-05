@@ -11,7 +11,7 @@
 [![Local first](https://img.shields.io/badge/local--first-no%20push%20until%20you%20say-blue)](#reference)
 [![Last commit](https://img.shields.io/github/last-commit/denmarkamanodaya/dk-team/main)](https://github.com/denmarkamanodaya/dk-team/commits/main)
 
-![dk-watch: the agent team fights the goal as an HD-2D pixel-art turn-based battle](docs/dk-watch-battle.gif)
+![dk-watch: the agent team fights the goal as an HD-2D pixel-art turn-based battle](docs/dk-watch-battle-hd2d.gif)
 
 **New in 1.1:** HD-2D JRPG-style heroes, boss and arena, made with a free local image model. [How the art was made](#the-dashboard).
 
@@ -120,7 +120,9 @@ Also included: the **dk-coding** conventions (hexagonal architecture, strict DRY
 
 The art is HD-2D pixel art in the style of 16-bit JRPG battles: detailed heroes that attack, kneel and celebrate, a horned lizard warlord as the boss, and a ruined colosseum under a red moon. It was all made on a local GPU with a free image model, and the prompts, seeds and scripts are in the repo ([how it was made](claude/tools/dk-watch/art/comfy/NOTES.md)).
 
-![dk-watch still](docs/dashboard.png)
+![dk-watch still: the party attacks the Spec Wyrm in the ruined colosseum](docs/dashboard-hd2d.png)
+
+![The party in HD-2D: every hero in its idle, attack, kneel and victory pose, and the boss](docs/dk-watch-heroes-hd2d.png)
 
 <details>
 <summary><b>What you see on screen</b></summary>
