@@ -4,7 +4,7 @@
 # macOS and Linux. Needs: bash, node >= 20, git. Usage: dk-team help
 set -euo pipefail
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/$(basename "${BASH_SOURCE[0]}")"
 # Resolve the repo root (bin/..), following a symlink in ~/.local/bin.
 REAL="$SELF"; while [ -L "$REAL" ]; do L="$(readlink "$REAL")"; case "$L" in /*) REAL="$L";; *) REAL="$(dirname "$REAL")/$L";; esac; done
